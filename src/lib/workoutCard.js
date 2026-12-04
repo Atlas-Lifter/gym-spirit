@@ -8,17 +8,18 @@ const MANIFEST_PANEL = MANIFEST.panel;
 const W = 1080, H = 1680;
 
 const THEMES = {
-  neon: { bg: ['#0a0a0a'], glow: 'rgba(16,185,129,0.28)', text: '#ffffff', accent: '#34d399', box: 'rgba(23,23,23,0.7)', boxLine: 'rgba(255,255,255,0.1)', chip: 'rgba(255,255,255,0.1)', chipLine: 'rgba(255,255,255,0.1)', chipText: '#e5e5e5', bubble: 'rgba(16,185,129,0.16)', onAccent: '#052e16' },
-  clean: { bg: ['#ffffff'], glow: 'rgba(59,130,246,0.12)', text: '#171717', accent: '#2563eb', box: '#fafafa', boxLine: '#e5e5e5', chip: '#f5f5f5', chipLine: '#e5e5e5', chipText: '#404040', bubble: 'rgba(37,99,235,0.08)', onAccent: '#ffffff' },
-  cyber: { bg: ['#0a0a0a', '#3b0764', '#171717'], glow: 'rgba(168,85,247,0.35)', text: '#ffffff', accent: '#c084fc', box: 'rgba(23,23,23,0.6)', boxLine: 'rgba(255,255,255,0.1)', chip: 'rgba(255,255,255,0.1)', chipLine: 'rgba(255,255,255,0.1)', chipText: '#e5e5e5', bubble: 'rgba(168,85,247,0.2)', onAccent: '#1e0638' },
+  neon: { img: '/ui/card-neon.jpg', shade: '0,0,0', glass: 'rgba(8,12,14,0.72)', bg: ['#0a0a0a'], glow: 'rgba(16,185,129,0.28)', text: '#ffffff', accent: '#34d399', box: 'rgba(23,23,23,0.7)', boxLine: 'rgba(255,255,255,0.1)', chip: 'rgba(255,255,255,0.1)', chipLine: 'rgba(255,255,255,0.1)', chipText: '#e5e5e5', bubble: 'rgba(16,185,129,0.16)', onAccent: '#052e16' },
+  clean: { img: '/ui/card-clean.jpg', shade: '255,255,255', glass: 'rgba(255,255,255,0.86)', bg: ['#ffffff'], glow: 'rgba(59,130,246,0.12)', text: '#171717', accent: '#2563eb', box: '#fafafa', boxLine: '#e5e5e5', chip: '#f5f5f5', chipLine: '#e5e5e5', chipText: '#404040', bubble: 'rgba(37,99,235,0.08)', onAccent: '#ffffff' },
+  cyber: { img: '/ui/card-cyber.jpg', shade: '10,4,24', glass: 'rgba(16,8,30,0.72)', bg: ['#0a0a0a', '#3b0764', '#171717'], glow: 'rgba(168,85,247,0.35)', text: '#ffffff', accent: '#c084fc', box: 'rgba(23,23,23,0.6)', boxLine: 'rgba(255,255,255,0.1)', chip: 'rgba(255,255,255,0.1)', chipLine: 'rgba(255,255,255,0.1)', chipText: '#e5e5e5', bubble: 'rgba(168,85,247,0.2)', onAccent: '#1e0638' },
 };
 
 // 카드 안 아바타 자리와, 말풍선이 피해 가는 몸통 영역(타원)
-const AV = { top: 350, h: 860 };
-const BODY = { x: W / 2, y: 780, rx: 150, ry: 420 };
-// 알통 포즈로 들어 올린 두 팔과 머리 자리
-const ARMS = { x0: W / 2 - 215, x1: W / 2 + 215, y0: 350, y1: 680 };
-const AREA = { x0: 34, x1: W - 34, y0: 320, y1: 1276 };
+// 배경 그림의 무대(세로 78% 지점) 위에 발이 닿게 크게 세운다
+const AV = { top: 402, h: 950 };
+const BODY = { x: W / 2, y: 876, rx: 178, ry: 470 };
+// 머리 자리 (말풍선이 얼굴을 가리지 않게)
+const ARMS = { x0: W / 2 - 90, x1: W / 2 + 90, y0: 390, y1: 550 };
+const AREA = { x0: 34, x1: W - 34, y0: 330, y1: 1410 };
 const R_MAX = 158, R_MIN = 66, GAP = 14;
 
 // 이름을 원 안에 들어가게 최대 2줄로 나눈다
@@ -66,7 +67,7 @@ export const layoutBubbles = (ctx, items, font) => {
       for (let y = AREA.y0 + r; y <= AREA.y1 - r; y += 12) {
         for (let x = AREA.x0 + r; x <= AREA.x1 - r; x += 12) {
           const ex = (x - BODY.x) / (BODY.rx + r + GAP), ey = (y - BODY.y) / (BODY.ry + r * 0.4);
-          if (ex * ex + ey * ey < 1) continue;
+          if (ex ** 4 + ey ** 4 < 1) continue;
           const nx = Math.max(ARMS.x0, Math.min(x, ARMS.x1)), ny = Math.max(ARMS.y0, Math.min(y, ARMS.y1));
           if (Math.hypot(x - nx, y - ny) < r + GAP) continue;
           if (placed.some(p => Math.hypot(p.x - x, p.y - y) < p.r + r + GAP)) continue;
@@ -91,7 +92,7 @@ const drawBubble = (ctx, b, t, font) => {
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
   if (strong) { ctx.shadowColor = t.accent; ctx.shadowBlur = 40; ctx.fillStyle = t.accent; ctx.fill(); ctx.shadowBlur = 0; }
   else {
-    ctx.fillStyle = t.bubble; ctx.fill();
+    ctx.fillStyle = t.glass || t.bubble; ctx.fill(); ctx.fillStyle = t.bubble; ctx.fill();
     ctx.globalAlpha = 0.85; ctx.lineWidth = 4; ctx.strokeStyle = t.accent; ctx.stroke(); ctx.globalAlpha = 1;
   }
   // 말풍선 꼬리 (아바타 쪽)
@@ -175,9 +176,23 @@ export const renderWorkoutCard = async ({ theme = 'neon', data, avatarSvg, avata
     ctx.fillStyle = g;
   } else ctx.fillStyle = t.bg[0];
   ctx.fillRect(0, 0, W, H);
-  const glow = ctx.createRadialGradient(W - 140, 140, 0, W - 140, 140, 520);
-  glow.addColorStop(0, t.glow); glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  // 배경 그림 (GPT: 조명이 비추는 무대가 있는 헬스장). 위쪽 제목·아래쪽 기록 상자 자리는 살짝 가려 글자가 잘 보이게
+  let bgImg = null;
+  if (t.img) bgImg = await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = t.img; });
+  if (bgImg) {
+    const k = Math.max(W / bgImg.width, H / bgImg.height), bw = bgImg.width * k, bh = bgImg.height * k;
+    ctx.drawImage(bgImg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+    const top = ctx.createLinearGradient(0, 0, 0, 380);
+    top.addColorStop(0, `rgba(${t.shade},0.75)`); top.addColorStop(1, `rgba(${t.shade},0)`);
+    ctx.fillStyle = top; ctx.fillRect(0, 0, W, 380);
+    const bot = ctx.createLinearGradient(0, H - 330, 0, H);
+    bot.addColorStop(0, `rgba(${t.shade},0)`); bot.addColorStop(1, `rgba(${t.shade},0.85)`);
+    ctx.fillStyle = bot; ctx.fillRect(0, H - 330, W, 330);
+  } else {
+    const glow = ctx.createRadialGradient(W - 140, 140, 0, W - 140, 140, 520);
+    glow.addColorStop(0, t.glow); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+  }
 
   // 제목
   ctx.fillStyle = t.text; ctx.textBaseline = 'alphabetic';
@@ -238,22 +253,25 @@ export const renderWorkoutCard = async ({ theme = 'neon', data, avatarSvg, avata
   bubbles.forEach(b => drawBubble(ctx, b, t, font));
 
   // 기록 상자: 총 볼륨 · 종목 · 세트
-  const bx = 80, by = 1300, bw = W - 160, bh = 190;
-  roundRect(ctx, bx, by, bw, bh, 44); ctx.fillStyle = t.box; ctx.fill();
+  const bx = 64, by = 1428, bw = W - 128, bh = 170;
+  roundRect(ctx, bx, by, bw, bh, 44); ctx.fillStyle = t.glass || t.box; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = t.boxLine; ctx.stroke();
   ctx.textAlign = 'center'; ctx.fillStyle = t.text;
   const totalSets = items.reduce((a, it) => a + it.sets, 0);
-  const stats = [['총 운동 볼륨', `${Math.round(data?.totalVolume || 0).toLocaleString()}kg`], ['수행 종목', `${data?.workoutCount || items.length}개`], ['총 세트', `${totalSets}세트`]];
+  const stats = [['총 볼륨', `${Math.round(data?.totalVolume || 0).toLocaleString()}kg`], ['종목', `${data?.workoutCount || items.length}개`], ['세트', `${totalSets}`]];
+  if (data?.durationStr && parseInt(data.durationStr, 10) > 0) stats.push(['운동 시간', data.durationStr]);
+  const n = stats.length;
   stats.forEach(([label, value], k) => {
-    const x = bx + bw * (k * 2 + 1) / 6;
-    ctx.globalAlpha = 0.6; ctx.font = `700 30px ${font}`; ctx.fillText(label, x, by + 70);
-    ctx.globalAlpha = 1; ctx.font = `900 ${value.length > 8 ? 46 : 56}px ${font}`; ctx.fillText(value, x, by + 145);
+    const x = bx + bw * (k * 2 + 1) / (n * 2);
+    if (k) { ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = t.text; ctx.fillRect(bx + bw * k / n - 1, by + 42, 2, bh - 84); ctx.restore(); }
+    ctx.globalAlpha = 0.6; ctx.font = `700 28px ${font}`; ctx.fillText(label, x, by + 66);
+    ctx.globalAlpha = 1; ctx.font = `900 ${value.length > 8 ? 40 : n > 3 ? 46 : 54}px ${font}`; ctx.fillText(value, x, by + 132);
   });
   ctx.textAlign = 'left';
 
   // 아래 사이트 주소
   ctx.textAlign = 'center'; ctx.fillStyle = t.text; ctx.globalAlpha = 0.4;
-  ctx.font = `700 28px ${font}`; ctx.fillText('gym-spirit.vercel.app', W / 2, H - 56);
+  ctx.font = `700 26px ${font}`; ctx.fillText('gym-spirit.vercel.app', W / 2, H - 30);
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));

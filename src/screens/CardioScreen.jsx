@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2, X, Flame, Timer, Route, HeartPulse } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Minus, Plus, Trash2, X, Flame, Timer, Route, HeartPulse } from 'lucide-react';
 import { GlobalOverlays } from './GlobalOverlays.jsx';
 import { useApp } from '../appContext.js';
 import { formatDate } from '../lib/dates.js';
@@ -9,6 +9,15 @@ import { HERO_BG } from '../theme.js';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const MIN_CHIPS = [10, 20, 30, 45, 60];
+// 종목 고르기 묶음 (헬스장 기구 · 야외 · 운동·스포츠)
+const GROUPS = [
+  ['헬스장 기구', ['treadmill_walk', 'treadmill_run', 'stairs', 'stepper', 'cycle', 'recumbent', 'elliptical', 'rowing']],
+  ['야외', ['walk', 'run', 'bike', 'hike', 'swim']],
+  ['운동 · 스포츠', ['jumprope', 'hiit', 'boxing', 'sports', 'etc']],
+];
+// 기록이 없을 때 바로 고를 수 있는 인기 종목
+const POPULAR = ['treadmill_walk', 'stairs', 'cycle', 'run'];
+const shortName = (t) => t.name.split(' (')[0];
 const parseDate = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const shiftDate = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return formatDate(d); };
 const mondayOf = (s) => { const d = parseDate(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -36,6 +45,7 @@ export function CardioScreen() {
   const list = Array.isArray(all[currentDate]) ? all[currentDate] : [];
   const today = formatDate(new Date());
   const [sheet, setSheet] = useState(null); // null | { step: 'pick' } | { step: 'form', form, editId }
+  const [askDelete, setAskDelete] = useState(null); // 지우기 전에 한 번 더 누르게 (실수로 지우지 않게)
 
   const dayTotal = (date) => (all[date] || []).reduce((acc, e) => {
     const st = cardioStats(e, weight);
@@ -90,6 +100,7 @@ export function CardioScreen() {
       if (day.length) cardio[currentDate] = day; else delete cardio[currentDate];
       return { ...prev, cardio };
     });
+    setAskDelete(null);
     showToast('유산소 기록을 지웠어요.');
   };
 
@@ -99,7 +110,7 @@ export function CardioScreen() {
   const live = form ? cardioStats(form, weight) : null;
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 pb-32 flex flex-col relative animate-fade-in">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 pb-36 flex flex-col relative animate-fade-in">
       <GlobalOverlays />
       <header className="bg-white border-b border-neutral-100 px-5 py-4 sticky top-0 z-20 flex justify-between items-center shadow-sm">
         <button onClick={() => setCurrentScreen('home')} aria-label="뒤로" className="p-2 -ml-2 text-neutral-500 hover:bg-neutral-50 rounded-full transition-colors"><ChevronLeft className="w-6 h-6" /></button>
@@ -156,10 +167,20 @@ export function CardioScreen() {
         {/* 기록 목록 */}
         <div className="space-y-3">
           {list.length === 0 && (
-            <div className="bg-white rounded-[28px] border border-dashed border-neutral-200 p-8 text-center">
-              <div className="text-3xl mb-2">🏃</div>
-              <p className="text-sm font-black text-neutral-700">이 날의 유산소 기록이 없어요</p>
-              <p className="text-xs font-bold text-neutral-400 mt-1">러닝머신, 천국의 계단, 사이클처럼 근력 운동과 따로 기록해요.</p>
+            // 기록이 없을 때: 지난번 한 것·인기 종목을 바로 눌러 기록
+            <div className="bg-white rounded-[28px] border border-neutral-100 shadow-sm p-4">
+              <p className="text-sm font-black text-neutral-800">{currentDate === today ? '오늘 한 유산소를 기록해 볼까요?' : '이 날의 유산소 기록이 없어요'}</p>
+              <p className="text-[11px] font-bold text-neutral-400 mt-0.5 mb-3">{recent.length ? '지난번처럼 바로 기록하거나 종목을 골라 주세요.' : '자주 하는 종목을 눌러 바로 기록해요.'}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(recent.length ? recent.map(e => ({ t: CARDIO_BY_ID[e.type], e })) : POPULAR.map(id => ({ t: CARDIO_BY_ID[id] }))).slice(0, 4).map(({ t, e }) => (
+                  <button key={t.id} onClick={() => (e ? openForm(t.id, { ...e, kcal: undefined, kcalManual: false }) : openForm(t.id))}
+                    className="bg-neutral-50 rounded-2xl p-2 flex flex-col gap-1.5 text-left border border-neutral-100 active:scale-95 transition-transform">
+                    <CardioIcon type={t} size="w-full h-auto" />
+                    <span className="text-[12px] font-black text-neutral-800 leading-tight px-0.5">{shortName(t)}</span>
+                    {e && <span className="text-[10px] font-bold text-orange-500 px-0.5 -mt-1">지난번 {e.min}분</span>}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           {list.map(e => {
@@ -176,13 +197,15 @@ export function CardioScreen() {
                     <div className="text-[11px] font-black text-orange-500 mt-0.5 flex items-center gap-2"><span>🔥 {st.kcal}kcal</span>{e.hr ? <span className="text-rose-500">♥ {e.hr}bpm</span> : null}</div>
                   </div>
                 </button>
-                <button onClick={() => remove(e.id)} aria-label="기록 삭제" className="p-2 text-neutral-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl active:scale-90"><Trash2 className="w-4 h-4" /></button>
+                {askDelete === e.id
+                  ? <button onClick={() => remove(e.id)} className="px-3 py-2 text-xs font-black text-white bg-rose-500 rounded-xl active:scale-90 animate-fade-in">삭제</button>
+                  : <button onClick={() => setAskDelete(e.id)} aria-label="기록 삭제" className="p-2.5 text-neutral-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl active:scale-90"><Trash2 className="w-4 h-4" /></button>}
               </div>
             );
           })}
         </div>
 
-        {recent.length > 0 && (
+        {recent.length > 0 && list.length > 0 && (
           <div>
             <div className="text-xs font-black text-neutral-400 mb-2">지난번처럼 바로 기록</div>
             <div className="flex flex-wrap gap-1.5">
@@ -193,8 +216,12 @@ export function CardioScreen() {
           </div>
         )}
 
-        <button onClick={() => setSheet({ step: 'pick' })} className="w-full py-4 rounded-2xl bg-orange-500 text-white font-black flex items-center justify-center gap-2 shadow-[0_10px_25px_rgba(249,115,22,0.3)] active:scale-95 transition-transform"><Plus className="w-5 h-5 stroke-[3]" /> 유산소 추가하기</button>
       </main>
+
+      {/* 추가 버튼은 화면 아래에 늘 (스크롤하지 않아도 바로) */}
+      <div className="fixed bottom-0 inset-x-0 z-30 px-5 pt-3 bg-gradient-to-t from-neutral-50 via-neutral-50/95 to-transparent" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
+        <button onClick={() => setSheet({ step: 'pick' })} className="w-full max-w-lg mx-auto py-4 rounded-2xl bg-orange-500 text-white font-black flex items-center justify-center gap-2 shadow-[0_10px_25px_rgba(249,115,22,0.3)] active:scale-95 transition-transform"><Plus className="w-5 h-5 stroke-[3]" /> 유산소 추가하기</button>
+      </div>
 
       {/* 추가·수정 시트 */}
       {sheet && (
@@ -202,24 +229,48 @@ export function CardioScreen() {
           <div className="bg-white w-full max-w-lg mx-auto max-h-[90vh] rounded-t-[36px] flex flex-col animate-slide-up overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="px-5 py-4 flex justify-between items-center border-b border-neutral-100">
               {sheet.step === 'form' && !sheet.editId ? <button onClick={() => setSheet({ step: 'pick' })} aria-label="종목 다시 고르기" className="p-2 -ml-2 text-neutral-500 rounded-full hover:bg-neutral-100"><ChevronLeft className="w-6 h-6" /></button> : <div className="w-10" />}
-              <h2 className="text-lg font-black">{sheet.step === 'pick' ? '어떤 유산소를 했나요?' : sheet.editId ? '기록 고치기' : ft.name}</h2>
+              <h2 className="text-lg font-black">{sheet.step === 'pick' ? '어떤 유산소를 했나요?' : sheet.editId ? '기록 고치기' : '얼마나 했나요?'}</h2>
               <button onClick={() => setSheet(null)} aria-label="닫기" className="p-2 rounded-full hover:bg-neutral-100"><X className="w-6 h-6" /></button>
             </div>
 
             {sheet.step === 'pick' ? (
-              <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-2.5 bg-neutral-50">
-                {CARDIO_TYPES.map(t => (
-                  <button key={t.id} onClick={() => openForm(t.id)} className="bg-white rounded-2xl border border-neutral-100 p-2.5 flex flex-col gap-2 text-left hover:border-orange-300 active:scale-95 transition-all">
-                    {t.photo ? <ExercisePhotoThumb exerciseId={t.photo} size="w-full h-auto" /> : <div className="w-full aspect-[3/2] rounded-xl bg-orange-50 flex items-center justify-center text-4xl">{t.icon}</div>}
-                    <span className="text-[13px] font-black text-neutral-800 leading-tight">{t.name}</span>
-                  </button>
+              <div className="flex-1 overflow-y-auto p-4 bg-neutral-50 space-y-5">
+                {recent.length > 0 && (
+                  <div>
+                    <div className="text-[11px] font-black text-neutral-400 tracking-wider mb-2">최근에 한 것</div>
+                    <div className="flex gap-2 overflow-x-auto hide-scrollbar -mx-4 px-4">
+                      {recent.map(e => (
+                        <button key={e.type} onClick={() => openForm(e.type, { ...e, kcal: undefined, kcalManual: false })} className="flex-shrink-0 flex items-center gap-2 bg-white border border-orange-200 rounded-2xl pl-1.5 pr-3 py-1.5 active:scale-95">
+                          <CardioIcon type={CARDIO_BY_ID[e.type]} size="h-9" />
+                          <span className="text-left"><span className="block text-xs font-black text-neutral-800">{shortName(CARDIO_BY_ID[e.type])}</span><span className="block text-[10px] font-bold text-orange-500">지난번 {e.min}분</span></span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {GROUPS.map(([title, ids]) => (
+                  <div key={title}>
+                    <div className="text-[11px] font-black text-neutral-400 tracking-wider mb-2">{title}</div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {ids.map(id => CARDIO_BY_ID[id]).filter(Boolean).map(t => (
+                        <button key={t.id} onClick={() => openForm(t.id)} className="bg-white rounded-2xl border border-neutral-100 p-2.5 flex flex-col gap-2 text-left hover:border-orange-300 active:scale-95 transition-all">
+                          <CardioIcon type={t} size="w-full h-auto" />
+                          <span className="text-[13px] font-black text-neutral-800 leading-tight">{t.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {sheet.editId && <div className="flex items-center gap-3"><CardioIcon type={ft} size="h-12" /><span className="font-black">{ft.name}</span></div>}
+                <div className="flex items-center gap-3"><CardioIcon type={ft} size="h-12" /><span className="font-black">{ft.name}</span></div>
                 <div>
-                  <Field label="운동한 시간" unit="분" value={form.min} onChange={v => setForm({ min: v })} />
+                  <div className="flex items-end gap-2">
+                    <button onClick={() => setForm({ min: Math.max(1, (Number(form.min) || 0) - 5) })} aria-label="5분 줄이기" className="w-12 h-[50px] rounded-xl bg-neutral-100 flex items-center justify-center active:scale-90 flex-shrink-0"><Minus className="w-5 h-5 text-neutral-600" /></button>
+                    <div className="flex-1 min-w-0"><Field label="운동한 시간" unit="분" value={form.min} onChange={v => setForm({ min: v })} /></div>
+                    <button onClick={() => setForm({ min: (Number(form.min) || 0) + 5 })} aria-label="5분 늘리기" className="w-12 h-[50px] rounded-xl bg-neutral-100 flex items-center justify-center active:scale-90 flex-shrink-0"><Plus className="w-5 h-5 text-neutral-600" /></button>
+                  </div>
                   <div className="flex gap-1.5 mt-2">{MIN_CHIPS.map(m => <button key={m} onClick={() => setForm({ min: m })} className={`flex-1 py-1.5 rounded-lg text-xs font-black ${Number(form.min) === m ? 'bg-orange-500 text-white' : 'bg-neutral-100 text-neutral-500'}`}>{m}분</button>)}</div>
                 </div>
                 {ft.mode === 'treadmill' && (

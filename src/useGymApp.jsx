@@ -806,6 +806,15 @@ export function useGymApp() {
       return ex;
     }));
   };
+  // 비어 있는 무게·횟수를 한 번에 채운다 (지난번 기록 칩)
+  const fillSetBlanks = (exerciseId, setId, patch) => {
+    setSession(prev => prev.map(ex => (ex.id !== exerciseId ? ex : { ...ex, sets: ex.sets.map(s => {
+      if (s.id !== setId) return s;
+      const next = { ...s };
+      Object.entries(patch).forEach(([k, v]) => { if (!String(next[k] ?? '').trim()) next[k] = String(v); });
+      return next;
+    }) })));
+  };
   // 자동 RPE 의 기준 1RM: 지금 근력 (실제 부하 기준. 맨몸 종목은 체중 포함)
   // · 최근 8주 기록 중 최고 추정 1RM (직접 적은 RPE 가 있으면 남은 반복까지 넣어서) + 오늘 앞서 완료한 다른 세트
   // · 8주 안에 기록이 없으면 예전 최고의 95% (쉬는 동안 조금 빠진다고 본다)
@@ -1912,6 +1921,7 @@ export function useGymApp() {
     removeSet,
     cycleSetType,
     updateSet,
+    fillSetBlanks,
     exOneRM,
     suggestRpe,
     rpeInfo,

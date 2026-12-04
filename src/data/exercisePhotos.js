@@ -302,5 +302,9 @@ const PHOTO = {
   cd_rowing: 'Rowing_Stationary',
   cd_jumprope: 'Rope_Jumping',
   cd_bike: 'Bicycling',
+  // GPT 로 만든 사진 (GS_*): 유산소 · 사진이 없던 근력 종목
+  cd_walk: 'GS_Outdoor_Walking', cd_swim: 'GS_Swimming', cd_hike: 'GS_Hiking', cd_hiit: 'GS_HIIT',
+  cd_boxing: 'GS_Boxing', cd_sports: 'GS_Ball_Sports', cd_battle: 'GS_Battle_Rope',
+  dragon_flag: 'GS_Dragon_Flag', pullover_mac: 'GS_Pullover_Machine', cable_y: 'GS_Cable_Y_Raise', machine_lr: 'GS_Machine_Lateral_Raise',
 };
 export const exercisePhotos = (id) => (PHOTO[id] ? [`/exercises/${PHOTO[id]}-0.jpg`, `/exercises/${PHOTO[id]}-1.jpg`] : null);

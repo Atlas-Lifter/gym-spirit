@@ -6,7 +6,7 @@
 export const CARDIO_TYPES = [
   { id: 'treadmill_walk', name: '러닝머신 걷기', icon: '🚶', photo: 'cd_treadmill_walk', mode: 'treadmill', gait: 'walk', speed: 5.5, met: [3.0, 4.3, 6.0] },
   { id: 'treadmill_run', name: '러닝머신 달리기', icon: '🏃', photo: 'cd_treadmill_run', mode: 'treadmill', gait: 'run', speed: 9, met: [8.0, 9.8, 11.5] },
-  { id: 'walk', name: '야외 걷기', icon: '🚶', photo: 'cd_outdoor', mode: 'distance', gait: 'walk', met: [3.0, 3.8, 5.0] },
+  { id: 'walk', name: '야외 걷기', icon: '🚶', photo: 'cd_walk', mode: 'distance', gait: 'walk', met: [3.0, 3.8, 5.0] },
   { id: 'run', name: '야외 러닝', icon: '🏃', photo: 'cd_outdoor', mode: 'distance', gait: 'run', met: [8.0, 9.8, 11.5] },
   { id: 'stairs', name: '천국의 계단 (스텝밀)', icon: '🪜', photo: 'cd_stepmill', met: [6.0, 8.8, 11.0] },
   { id: 'stepper', name: '스테퍼 (스테어마스터)', icon: '🦵', photo: 'cd_stairmaster', met: [5.0, 7.0, 9.0] },
@@ -16,12 +16,12 @@ export const CARDIO_TYPES = [
   { id: 'rowing', name: '로잉머신', icon: '🚣', photo: 'cd_rowing', mode: 'distance', met: [4.8, 7.0, 8.5] },
   { id: 'jumprope', name: '줄넘기', icon: '🪢', photo: 'cd_jumprope', met: [8.8, 10.0, 12.0] },
   { id: 'bike', name: '야외 자전거', icon: '🚲', photo: 'cd_bike', mode: 'distance', met: [4.0, 6.8, 10.0] },
-  { id: 'swim', name: '수영', icon: '🏊', mode: 'distance', met: [5.8, 8.3, 9.8] },
-  { id: 'hike', name: '등산', icon: '⛰️', mode: 'distance', met: [5.3, 6.5, 8.0] },
-  { id: 'hiit', name: 'HIIT · 서킷', icon: '🔥', met: [6.0, 8.0, 10.0] },
-  { id: 'boxing', name: '복싱 · 킥복싱', icon: '🥊', met: [5.5, 7.8, 10.0] },
-  { id: 'sports', name: '구기 운동 (축구·농구·배드민턴)', icon: '⚽', met: [4.5, 6.5, 8.0] },
-  { id: 'etc', name: '기타 유산소', icon: '💨', met: [3.5, 5.5, 8.0] },
+  { id: 'swim', name: '수영', icon: '🏊', photo: 'cd_swim', mode: 'distance', met: [5.8, 8.3, 9.8] },
+  { id: 'hike', name: '등산', icon: '⛰️', photo: 'cd_hike', mode: 'distance', met: [5.3, 6.5, 8.0] },
+  { id: 'hiit', name: 'HIIT · 서킷', icon: '🔥', photo: 'cd_hiit', met: [6.0, 8.0, 10.0] },
+  { id: 'boxing', name: '복싱 · 킥복싱', icon: '🥊', photo: 'cd_boxing', met: [5.5, 7.8, 10.0] },
+  { id: 'sports', name: '구기 운동 (축구·농구·배드민턴)', icon: '⚽', photo: 'cd_sports', met: [4.5, 6.5, 8.0] },
+  { id: 'etc', name: '기타 유산소 (배틀로프 등)', icon: '💨', photo: 'cd_battle', met: [3.5, 5.5, 8.0] },
 ];
 export const CARDIO_BY_ID = Object.fromEntries(CARDIO_TYPES.map(t => [t.id, t]));
 export const LEVELS = ['가볍게', '보통', '힘들게'];

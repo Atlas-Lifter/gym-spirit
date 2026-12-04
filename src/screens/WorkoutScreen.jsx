@@ -94,6 +94,7 @@ export function WorkoutScreen() {
     toggleSetComplete,
     triggerSaveWorkout,
     updateSet,
+    fillSetBlanks,
     workoutDurationSec,
     setFormCheck,
   } = useApp();
@@ -211,7 +212,7 @@ export function WorkoutScreen() {
                 })()}
                 <div className="space-y-3">
                   <div className="grid grid-cols-12 gap-2 text-center text-[10px] font-black text-emerald-400/60 tracking-widest mb-1 px-1">
-                    <div className="col-span-2">세트 ↻</div><div className="col-span-3">{exRule.label}</div><div className="col-span-3">REPS</div><div className="col-span-2">RPE</div><div className="col-span-2">DONE</div>
+                    <div className="col-span-2">세트</div><div className="col-span-3">{exRule.label}</div><div className="col-span-3">REPS</div><div className="col-span-2">RPE</div><div className="col-span-2">DONE</div>
                   </div>
                   {ex.sets.map((set, setIndex) => {
                     const plateCalc = platesFor(exRule, set.weight);
@@ -222,13 +223,13 @@ export function WorkoutScreen() {
                     const setRpe = info?.rpe ?? null;
                     return (
                       <div key={set.id} className="relative group/set">
-                        <div className={`grid grid-cols-12 gap-2 items-center transition-all duration-300 ${set.completed ? 'opacity-50' : 'opacity-100'} ${isDropSet ? 'bg-rose-950/20 border border-rose-900/50 p-2 -mx-2 rounded-xl' : ''}`}>
+                        <div className={`grid grid-cols-12 gap-2 items-center transition-all duration-300 rounded-2xl ${set.completed ? 'bg-emerald-400/[0.07] ring-1 ring-emerald-400/25 p-1.5 -mx-1.5' : ''} ${isDropSet && !set.completed ? 'bg-rose-950/20 border border-rose-900/50 p-2 -mx-2' : ''}`}>
                           <button onClick={() => { setRpePick(null); setSetMenu(m => (m === set.id ? null : set.id)); }} aria-label="세트 메뉴" title="누르면 세트 종류·사이에 추가·삭제" className={`col-span-2 h-[50px] rounded-xl flex flex-col items-center justify-center leading-none transition-colors active:scale-95 border ${SET_TYPE_STYLE[set.type] || SET_TYPE_STYLE['-']} ${setMenu === set.id ? 'ring-2 ring-white/70' : ''}`}>
                             <span className="text-lg font-black tabular-nums">{ex.sets.slice(0, setIndex + 1).filter(st => (st.type || '-') === (set.type || '-')).length}</span>
                             <span className="text-[9px] font-black mt-1 tracking-tight">{SET_TYPE_LABEL[set.type] || '메인'}</span>
                           </button>
-                          <div className="col-span-3"><input type="number" inputMode="decimal" placeholder={exRule.placeholder} value={set.weight ?? ''} onChange={(e) => updateSet(ex.id, set.id, 'weight', e.target.value)} className="w-full bg-black text-white text-center font-black rounded-xl py-3 outline-none border border-emerald-500/25 focus:border-emerald-300 focus:shadow-[0_0_16px_rgba(16,185,129,0.5)] transition-all text-lg placeholder:text-neutral-700" /></div>
-                          <div className="col-span-3"><input type="number" placeholder="0" value={set.reps ?? ''} onChange={(e) => updateSet(ex.id, set.id, 'reps', e.target.value)} className="w-full bg-black text-white text-center font-black rounded-xl py-3 outline-none border border-emerald-500/25 focus:border-emerald-300 focus:shadow-[0_0_16px_rgba(16,185,129,0.5)] transition-all text-lg placeholder:text-neutral-700" /></div>
+                          <div className="col-span-3"><input type="number" inputMode="decimal" placeholder={prevSet?.weight || exRule.placeholder} value={set.weight ?? ''} onFocus={e => e.target.select()} onChange={(e) => updateSet(ex.id, set.id, 'weight', e.target.value)} className={`w-full h-[50px] bg-black text-center font-black rounded-xl outline-none border focus:border-emerald-300 focus:shadow-[0_0_16px_rgba(16,185,129,0.5)] transition-all text-xl tabular-nums placeholder:text-neutral-700 ${set.completed ? 'text-emerald-200 border-emerald-400/30' : 'text-white border-emerald-500/25'}`} /></div>
+                          <div className="col-span-3"><input type="number" inputMode="numeric" placeholder={prevSet?.reps || '0'} value={set.reps ?? ''} onFocus={e => e.target.select()} onChange={(e) => updateSet(ex.id, set.id, 'reps', e.target.value)} className={`w-full h-[50px] bg-black text-center font-black rounded-xl outline-none border focus:border-emerald-300 focus:shadow-[0_0_16px_rgba(16,185,129,0.5)] transition-all text-xl tabular-nums placeholder:text-neutral-700 ${set.completed ? 'text-emerald-200 border-emerald-400/30' : 'text-white border-emerald-500/25'}`} /></div>
                           <div className="col-span-2">
                             <button onClick={() => { setSetMenu(null); setRpePick(p => (p === set.id ? null : set.id)); }} aria-label="RPE 고르기"
                               className={`w-full h-[50px] rounded-xl border flex flex-col items-center justify-center leading-none transition-colors active:scale-95 ${String(set.rpe || '').trim() ? RPE_TONE[rpeTone(set.rpe)] : RPE_TONE.none} ${set.rpeAuto ? 'opacity-70' : ''} ${rpePick === set.id ? 'ring-2 ring-emerald-300' : ''}`}>
@@ -243,13 +244,20 @@ export function WorkoutScreen() {
                              <button onClick={() => removeSet(ex.id, set.id)} className="absolute -right-8 top-1/2 -translate-y-1/2 p-2 text-neutral-500 hover:text-rose-500 transition-all opacity-0 group-hover/set:opacity-100 bg-neutral-900 rounded-full shadow-md"><X className="w-4 h-4"/></button>
                           </div>
                         </div>
-                        <div className="flex justify-between items-start gap-2 px-2 mt-2 mb-4 min-h-[16px]">
-                          <span className="flex-1 min-w-0 text-[10px] text-neutral-500 font-bold leading-snug">{set.completed && Array.isArray(set.pr) && set.pr.length > 0 && <span className="inline-block mr-1.5 px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/50 text-amber-300 font-black">🏅 신기록</span>}{prevSet ? `이전: ${prevSet.weight}kg x ${prevSet.reps}회` : ''}{info?.over && <span className="ml-1.5 text-amber-300/90">· 예상보다 많이 했어요 💪 RPE 를 직접 골라 주세요</span>}
+                        {/* 세트 아래 한 줄: 짧은 칩만 (자세한 설명은 RPE 칸을 누르면) */}
+                        <div className="flex justify-between items-center gap-2 px-1 mt-1.5 mb-3 min-h-[20px]">
+                          <span className="flex-1 min-w-0 flex flex-wrap items-center gap-1 text-[10px] font-black leading-none">
+                            {set.completed && Array.isArray(set.pr) && set.pr.length > 0 && <span className="px-1.5 py-1 rounded-md bg-amber-400/15 border border-amber-400/50 text-amber-300">🏅 신기록</span>}
+                            {prevSet && (
+                              <button onClick={() => fillSetBlanks(ex.id, set.id, { weight: prevSet.weight, reps: prevSet.reps })}
+                                title="눌러서 지난번 무게·횟수 채우기" className="px-1.5 py-1 rounded-md bg-white/5 border border-white/10 text-neutral-400 active:scale-95 whitespace-nowrap">지난번 {prevSet.weight}kg×{prevSet.reps}</button>
+                            )}
+                            {info?.over && <span className="px-1.5 py-1 rounded-md bg-amber-400/10 text-amber-300/90 whitespace-nowrap">💪 예상 초과 · RPE 직접 선택</span>}
                             {!(parseInt(set.reps, 10) > 0) && info?.max > 0 && (() => {
                               const max = Math.max(1, Math.floor(info.max));
-                              return <span className="ml-1.5 text-emerald-400/80">· 이 무게 최대 약 {max}회 · RPE 8(2개 남기기) ≈ {Math.max(1, max - 2)}회</span>;
+                              return <span className="px-1.5 py-1 rounded-md bg-emerald-400/10 text-emerald-400/90">최대 약 {max}회 · 2개 남기면 {Math.max(1, max - 2)}회</span>;
                             })()}
-                            {setRpe !== null && !info?.over && parseInt(set.reps, 10) > 0 && (set.rpeAuto || !String(set.rpe || '').trim()) && <span className="ml-1.5 text-emerald-400/70">· 예상 RPE {setRpe} (지금 1RM 약 {info.rm}kg{info.tired ? ` · ${set.type === 'D' ? '드랍 ' : ''}피로 ${info.tired}% 반영` : ''})</span>}</span>
+                          </span>
                           {realLoad !== null && realLoad !== (parseFloat(set.weight) || 0) && (
                             <span className="text-[10px] font-bold text-sky-300">실제 부하 {realLoad}kg {exRule.key === 'assist' ? '(체중 − 보조)' : '(체중 포함)'}</span>
                           )}
