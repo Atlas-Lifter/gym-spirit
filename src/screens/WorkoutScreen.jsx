@@ -531,17 +531,19 @@ export function WorkoutScreen() {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-neutral-50">
-              {EXERCISE_OPTIONS.filter(ex => matchesCategory(ex, exCategoryFilter) && matchesSearch(ex, exSearchQuery)).map((ex) => (
-                <div key={ex.id} onClick={() => swapTargetExerciseId ? swapExercise(ex) : addExerciseFromModal(ex)} className="flex items-center gap-3 bg-white p-3 rounded-2xl border border-neutral-100 hover:border-[#4768ff] hover:shadow-md transition-all cursor-pointer group active:scale-95">
+              {(() => { const inSession = new Set(session.map(getExId)); return EXERCISE_OPTIONS.filter(ex => matchesCategory(ex, exCategoryFilter) && matchesSearch(ex, exSearchQuery)).map((ex) => { const added = inSession.has(ex.id); return (
+                <div key={ex.id} onClick={() => swapTargetExerciseId ? swapExercise(ex) : addExerciseFromModal(ex)} className={`flex items-center gap-3 bg-white p-3 rounded-2xl border hover:border-[#4768ff] hover:shadow-md transition-all cursor-pointer group active:scale-95 ${added ? 'border-emerald-300 bg-emerald-50/40' : 'border-neutral-100'}`}>
                   <SmartExerciseThumbnail exerciseId={ex.id} target={String(ex.target)} tool={String(ex.tool)} size="w-14 h-14" />
                   <div className="flex-1 min-w-0">
                     <h3 className="font-black text-neutral-900 text-base leading-snug break-keep group-hover:text-[#4768ff] transition-colors">{String(ex.name)}</h3>
                     <p className="text-[11px] font-bold text-neutral-400 mt-0.5 break-keep">{String(ex.target)} · {String(ex.tool)}</p>
                     <button onClick={(e) => { e.stopPropagation(); setGuideExerciseId(ex.id); }} className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-black text-[#4768ff] bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-lg transition-colors active:scale-95"><BookOpen className="w-3 h-3"/> 설명</button>
                   </div>
-                  <button className="p-2 bg-neutral-50 rounded-full group-hover:bg-blue-100 text-neutral-400 group-hover:text-blue-600 transition-colors flex-shrink-0"><Plus className="w-5 h-5"/></button>
+                  {added && !swapTargetExerciseId
+                    ? <span className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-black flex-shrink-0"><Check className="w-3.5 h-3.5 stroke-[3]" /> 추가됨</span>
+                    : <span className="p-2 bg-neutral-50 rounded-full group-hover:bg-blue-100 text-neutral-400 group-hover:text-blue-600 transition-colors flex-shrink-0"><Plus className="w-5 h-5"/></span>}
                 </div>
-              ))}
+              ); }); })()}
             </div>
           </div>
         </div>

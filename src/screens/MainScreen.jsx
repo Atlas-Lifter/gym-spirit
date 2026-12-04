@@ -110,7 +110,8 @@ export function MainScreen() {
     <div className="min-h-screen bg-neutral-50 text-neutral-900 pb-[80px] flex flex-col relative overflow-hidden">
       <GlobalOverlays />
       <header className="relative z-20 px-3 pt-3">
-        <div className="relative rounded-[30px] px-5 pt-5 pb-4 shadow-[0_14px_34px_rgba(7,11,15,0.28)]" style={{ background: HERO_BG }}>
+        {/* 운동 탭에서만 크게(주간 고리 포함), 다른 탭에서는 날짜 한 줄로 얇게 */}
+        <div className={`relative shadow-[0_14px_34px_rgba(7,11,15,0.28)] transition-[padding] ${activeTab === 'workout' ? 'rounded-[30px] px-5 pt-5 pb-4' : 'rounded-[24px] px-4 py-2.5'}`} style={{ background: HERO_BG }}>
         <div className="absolute inset-0 rounded-[30px] overflow-hidden pointer-events-none">
           <div className="absolute inset-0 opacity-[0.07]" style={TRON_GRID} />
           <div className="absolute bottom-0 left-10 right-10 h-px shadow-[0_0_10px_rgba(52,211,153,0.8)]" style={{ background: 'linear-gradient(90deg, transparent, #34d399 30%, #60a5fa 70%, transparent)' }} />
@@ -121,8 +122,8 @@ export function MainScreen() {
           const isToday = currentDate === formatDate(new Date());
           return (
             <button onClick={() => setIsFullCalendarOpen(true)} className="text-left active:scale-[0.98] transition-transform">
-              <span className={`block text-[11px] font-black tracking-[.2em] ${isToday ? 'text-emerald-300' : 'text-sky-300'}`}>{isToday ? 'TODAY' : '선택한 날'} · {['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}요일</span>
-              <span className="flex items-center gap-1 text-[26px] font-black tracking-tight text-white leading-tight whitespace-nowrap">{d.getMonth() + 1}월 {d.getDate()}일<ChevronRight className="w-5 h-5 rotate-90 text-emerald-400" /></span>
+              <span className={`block font-black tracking-[.2em] ${activeTab === 'workout' ? 'text-[11px]' : 'text-[9px]'} ${isToday ? 'text-emerald-300' : 'text-sky-300'}`}>{isToday ? 'TODAY' : '선택한 날'} · {['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}요일</span>
+              <span className={`flex items-center gap-1 font-black tracking-tight text-white leading-tight whitespace-nowrap ${activeTab === 'workout' ? 'text-[26px]' : 'text-[19px]'}`}>{d.getMonth() + 1}월 {d.getDate()}일<ChevronRight className="w-5 h-5 rotate-90 text-emerald-400" /></span>
             </button>
           );
         })()}
@@ -530,14 +531,20 @@ export function MainScreen() {
       )}
 
       <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-neutral-100 flex justify-around items-center pt-2 px-2 z-30 text-neutral-400 h-[80px] shadow-[0_-10px_30px_rgba(0,0,0,0.05)] pb-safe">
-        <button onClick={() => setActiveTab('workout')} className={`flex flex-col items-center gap-1.5 p-2 transition-all active:scale-90 w-16 ${activeTab==='workout' ? 'text-neutral-900 -translate-y-1' : 'hover:text-neutral-500'}`}><Dumbbell className={`w-6 h-6 ${activeTab==='workout' ? 'fill-neutral-900 stroke-neutral-900 drop-shadow-md' : ''}`} /><span className="text-[10px] font-black tracking-wider">운동</span></button>
-        <button onClick={() => setActiveTab('analysis')} className={`flex flex-col items-center gap-1.5 p-2 transition-all active:scale-90 w-16 ${activeTab==='analysis' ? 'text-neutral-900 -translate-y-1' : 'hover:text-neutral-500'}`}><BarChart2 className={`w-6 h-6 ${activeTab==='analysis' ? 'fill-neutral-900 stroke-neutral-900 drop-shadow-md' : ''}`} /><span className="text-[10px] font-black tracking-wider">분석</span></button>
-        <button onClick={() => setActiveTab('program')} className={`flex flex-col items-center gap-1.5 p-2 transition-all active:scale-90 w-16 ${activeTab==='program' ? 'text-neutral-900 -translate-y-1' : 'hover:text-neutral-500'}`}><LayoutGrid className={`w-6 h-6 ${activeTab==='program' ? 'fill-neutral-900 stroke-neutral-900 drop-shadow-md' : ''}`} /><span className="text-[10px] font-black tracking-wider">프로그램</span></button>
-        <button onClick={() => setActiveTab('ranking')} className={`flex flex-col items-center gap-1.5 p-2 transition-all active:scale-90 w-16 ${activeTab==='ranking' ? 'text-neutral-900 -translate-y-1' : 'hover:text-neutral-500'}`}><Trophy className={`w-6 h-6 ${activeTab==='ranking' ? 'fill-neutral-900 stroke-neutral-900 drop-shadow-md' : ''}`} /><span className="text-[10px] font-black tracking-wider">랭킹</span></button>
-        <button onClick={() => setActiveTab('profile')} className="flex flex-col items-center gap-1.5 p-2 transition-all active:scale-90 w-16">
-          {activeUser ? <div className={`border-2 rounded-full p-0.5 ${activeTab==='profile' ? 'border-[#4768ff] shadow-md scale-110' : 'border-transparent'}`}><FullBodyAvatar profile={activeUser.profile} bodyStats={activeUser.bodyStats} size="w-6 h-6" crop={true} /></div> : <User className={`w-6 h-6 ${activeTab==='profile' ? 'text-neutral-900 drop-shadow-md' : ''}`} />}
-          <span className={`text-[10px] font-black tracking-wider ${activeTab==='profile' ? 'text-neutral-900' : 'text-neutral-500'}`}>프로필</span>
-        </button>
+        {/* 메뉴: 고른 탭은 위쪽 막대 + 진한 글자로 똑같이 표시 */}
+        {[['workout', '운동', Dumbbell], ['analysis', '분석', BarChart2], ['program', '프로그램', LayoutGrid], ['ranking', '랭킹', Trophy], ['profile', '프로필', null]].map(([key, label, Icon]) => {
+          const on = activeTab === key;
+          return (
+            <button key={key} onClick={() => setActiveTab(key)} aria-current={on ? 'page' : undefined}
+              className={`relative flex flex-col items-center justify-center gap-1 h-14 w-16 rounded-2xl transition-colors active:scale-90 ${on ? 'text-neutral-900' : 'text-neutral-400 hover:text-neutral-600'}`}>
+              <span className={`absolute -top-2 h-1 rounded-full bg-emerald-500 transition-all ${on ? 'w-6 opacity-100' : 'w-0 opacity-0'}`} />
+              {Icon ? <Icon className={`w-6 h-6 ${on ? 'stroke-[2.6]' : 'stroke-2'}`} />
+                : activeUser ? <div className={`rounded-full ring-2 ${on ? 'ring-neutral-900' : 'ring-transparent opacity-80'}`}><FullBodyAvatar profile={activeUser.profile} bodyStats={activeUser.bodyStats} size="w-6 h-6" crop={true} /></div>
+                : <User className={`w-6 h-6 ${on ? 'stroke-[2.6]' : 'stroke-2'}`} />}
+              <span className={`text-[10px] tracking-wider ${on ? 'font-black' : 'font-bold'}`}>{label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
