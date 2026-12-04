@@ -238,11 +238,22 @@ export function AnalysisTab() {
         <div className="bg-white p-6 rounded-[32px] shadow-sm border border-neutral-100">
           <h3 className="text-sm font-black text-neutral-400 mb-2 tracking-wider">주간 총 볼륨</h3>
           <div className="text-4xl font-black text-neutral-900 mb-3 tracking-tighter">{volData.total.toLocaleString()}<span className="text-xl text-neutral-400 ml-1">kg</span></div>
-          <div className={`flex items-center text-sm font-bold w-max px-3 py-1.5 rounded-lg mb-8 ${volumeChangePercent >= 0 ? 'text-emerald-600 bg-emerald-50' : 'text-rose-500 bg-rose-50'}`}>
-            {volumeChangePercent >= 0 ? <TrendingUp className="w-4 h-4 mr-1.5"/> : <TrendingDown className="w-4 h-4 mr-1.5"/>}
-            지난주 대비 {Math.abs(volumeChangePercent)}% {volumeChangePercent >= 0 ? '증가했어요' : '감소했어요'}
-          </div>
+          {volData.total > 0 ? (
+            <div className={`flex items-center text-sm font-bold w-max px-3 py-1.5 rounded-lg mb-8 ${volumeChangePercent >= 0 ? 'text-emerald-600 bg-emerald-50' : 'text-rose-500 bg-rose-50'}`}>
+              {volumeChangePercent >= 0 ? <TrendingUp className="w-4 h-4 mr-1.5"/> : <TrendingDown className="w-4 h-4 mr-1.5"/>}
+              지난주 대비 {Math.abs(volumeChangePercent)}% {volumeChangePercent >= 0 ? '증가했어요' : '감소했어요'}
+            </div>
+          ) : (
+            <div className="text-sm font-bold w-max px-3 py-1.5 rounded-lg mb-8 text-neutral-500 bg-neutral-100">이번 주는 아직 기록이 없어요</div>
+          )}
           <div className="flex items-end justify-between h-48 border-b border-dashed border-neutral-200 pb-2 relative mt-8">
+            {volData.total === 0 && (
+              // 기록이 없을 때: 빈 막대 대신 안내
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center bg-white/80 backdrop-blur-[1px] rounded-2xl">
+                <div className="text-sm font-black text-neutral-600">운동을 기록하면 요일별 볼륨이 쌓여요</div>
+                <div className="text-[11px] font-bold text-neutral-400 mt-1">완료한 세트의 무게 × 횟수를 더해요</div>
+              </div>
+            )}
             {volData.volumes.map((vol, i) => {
               const dayDateStr = formatDate(volData.dayDates[i]);
               const dayName = ['월','화','수','목','금','토','일'][i];

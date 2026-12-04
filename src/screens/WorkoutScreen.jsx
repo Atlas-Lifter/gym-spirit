@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Bell, BookOpen, Camera, Check, ChevronDown, ChevronUp, Clock, Dumbbell, Flame, History, MoreVertical, Pause, Play, Plus, RotateCw, Save, Search, Settings, Target, Trash2, X, Zap } from 'lucide-react';
 import { EmergencyExitIcon, SmartExerciseThumbnail } from '../components/ExerciseVisuals.jsx';
+import { EmptyArt } from '../components/EmptyArt.jsx';
 import { EXERCISE_OPTIONS, SET_TYPE_LABEL, SET_TYPE_STYLE, getExId, getExName, getExTarget, ruleOfEx, toolOfEx } from '../data/catalog.js';
 import { calculate1RM } from '../lib/dates.js';
 import { ALARM_SOUNDS, unlockAudio } from '../restAlarm.js';
@@ -145,10 +146,10 @@ export function WorkoutScreen() {
 
       <main className="max-w-md mx-auto w-full p-4 space-y-6 flex-1 mt-2 relative z-10">
         {session.length === 0 ? (
-          <div className="text-center py-24 opacity-60 flex flex-col items-center">
-            <div className="w-20 h-20 bg-black rounded-full flex items-center justify-center mb-5 border border-emerald-400/50 shadow-[0_0_24px_rgba(16,185,129,0.4)]"><Dumbbell className="w-10 h-10 text-emerald-400" /></div>
-            <p className="font-black text-neutral-300 text-xl mb-2">운동을 시작해볼까요?</p>
-            <p className="font-medium text-neutral-500 text-sm">하단의 버튼을 눌러 종목을 추가하세요.</p>
+          <div className="text-center pt-16 pb-6 flex flex-col items-center">
+            <EmptyArt src="/ui/empty-workout.webp" icon={Dumbbell} dark size="w-36 h-36" />
+            <p className="font-black text-white text-xl mb-2">운동을 시작해볼까요?</p>
+            <p className="font-bold text-neutral-400 text-sm leading-relaxed">아래 <span className="text-yellow-300">종목 추가하기</span>로 오늘 할 운동을 골라 주세요.<br />시간은 이미 재고 있어요.</p>
           </div>
         ) : (
           session.map((ex, exIndex) => {
@@ -315,8 +316,8 @@ export function WorkoutScreen() {
       </main>
 
       <div className="max-w-md mx-auto w-full px-4 mb-6 relative z-10">
-        <button onClick={() => { setSwapTargetExerciseId(null); setIsAddExerciseModalOpen(true); }} className="w-full bg-black text-yellow-300 font-black py-4 rounded-2xl mb-4 h-14 hover:bg-yellow-400/5 transition-colors active:scale-[0.98] shadow-[0_0_18px_rgba(250,204,21,0.25)] flex items-center justify-center gap-2 border border-yellow-400/50"><Plus className="w-5 h-5"/> 종목 추가하기</button>
-        <button onClick={requestSaveWorkout} className={`w-full font-black py-4 rounded-2xl flex items-center justify-center gap-2 h-14 transition-all active:scale-[0.98] text-lg ${session.length > 0 ? 'bg-emerald-400 text-black hover:bg-emerald-300 shadow-[0_0_28px_rgba(16,185,129,0.6)]' : 'bg-neutral-900 text-neutral-600 border border-neutral-800 cursor-not-allowed'}`}><Save className="w-5 h-5 stroke-[3]"/> 훈련 완료 및 저장</button>
+        <button onClick={() => { setSwapTargetExerciseId(null); setIsAddExerciseModalOpen(true); }} className={`w-full font-black py-4 rounded-2xl mb-4 h-14 transition-colors active:scale-[0.98] flex items-center justify-center gap-2 border ${session.length === 0 ? 'bg-yellow-300 text-black border-yellow-200 shadow-[0_0_28px_rgba(250,204,21,0.5)] text-lg' : 'bg-black text-yellow-300 border-yellow-400/50 hover:bg-yellow-400/5 shadow-[0_0_18px_rgba(250,204,21,0.25)]'}`}><Plus className="w-5 h-5 stroke-[3]"/> 종목 추가하기</button>
+        {session.length > 0 && <button onClick={requestSaveWorkout} className={`w-full font-black py-4 rounded-2xl flex items-center justify-center gap-2 h-14 transition-all active:scale-[0.98] text-lg ${session.length > 0 ? 'bg-emerald-400 text-black hover:bg-emerald-300 shadow-[0_0_28px_rgba(16,185,129,0.6)]' : 'bg-neutral-900 text-neutral-600 border border-neutral-800 cursor-not-allowed'}`}><Save className="w-5 h-5 stroke-[3]"/> 훈련 완료 및 저장</button>}
         {session.length > 0 && <button onClick={() => setIsExitConfirmOpen(true)} className="w-full mt-3 py-3 text-sm font-black text-rose-400/80 hover:text-rose-300 transition-colors">🏳️ 운동 그만두기</button>}
       </div>
 

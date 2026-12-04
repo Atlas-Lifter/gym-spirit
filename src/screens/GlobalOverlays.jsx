@@ -369,8 +369,9 @@ export function GlobalOverlays() {
           </div>
         )}
         {toastMessage && (
-          <div className="fixed top-16 left-0 right-0 z-[100] flex justify-center pointer-events-none animate-slide-down">
-            <div className="bg-emerald-500 text-neutral-950 font-black px-6 py-3 rounded-full shadow-[0_10px_20px_rgba(16,185,129,0.3)] flex items-center gap-2 text-sm border border-emerald-400"><CheckCircle2 className="w-5 h-5"/> {toastMessage}</div>
+          // 화면 아래(메뉴 바로 위)에 작게: 위쪽 날짜·목표 정보를 가리지 않게
+          <div role="status" aria-live="polite" className="fixed left-0 right-0 z-[100] flex justify-center px-4 pointer-events-none animate-fade-in" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
+            <div className="max-w-sm bg-neutral-900/95 backdrop-blur text-white font-bold px-4 py-3 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.35)] flex items-center gap-2 text-[13px] leading-snug border border-white/10"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0"/> <span>{toastMessage}</span></div>
           </div>
         )}
 

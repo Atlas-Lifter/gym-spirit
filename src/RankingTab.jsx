@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { GmBadge } from './GmBadge.jsx';
 import { isGmOn } from './admin.js';
 import { createPortal } from 'react-dom';
-import { Search, Crown, Heart, UserPlus, Check, Clock, Download, ChevronDown, X, Lock } from 'lucide-react';
+import { Search, Crown, Heart, UserPlus, Check, Clock, Download, ChevronDown, X, Lock, Trophy } from 'lucide-react';
+import { EmptyArt } from './components/EmptyArt.jsx';
 import { GuildCenter, GuildBadge, GuildViewSheet } from './GuildCenter.jsx';
 import { HERO_BG } from './theme.js';
 
@@ -397,7 +398,12 @@ export const RankingTab = ({ initialScope = 'global', onClaimXp, claimedKeys = [
 
       <div className="px-5 space-y-3 -mt-1">
         <Segmented options={[['global', '🏆 전체 랭킹'], ['friends', '🤝 친구'], ['guild', '🛡️ 길드']]} value={scope} onChange={change(setScope)} />
-        {scope !== 'guild' && <Segmented options={Object.entries(METRIC).map(([k, m]) => [k, `${m.icon} ${m.label}`])} value={metric} onChange={change(setMetric)} />}
+        {scope !== 'guild' && (
+          <div>
+            <div className="text-[10px] font-black text-neutral-400 tracking-widest px-1 mb-1">순위 기준</div>
+            <Segmented options={Object.entries(METRIC).map(([k, m]) => [k, `${m.icon} ${m.label}`])} value={metric} onChange={change(setMetric)} />
+          </div>
+        )}
 
         {scope === 'guild' ? (
           guest ? loginCard('길드는 회원 전용이에요', '가입하면 길드를 만들거나 들어가서 함께 레이드 보스를 잡고 랭킹에 도전할 수 있어요.')
@@ -409,7 +415,7 @@ export const RankingTab = ({ initialScope = 'global', onClaimXp, claimedKeys = [
           <div className="bg-white rounded-[28px] border border-neutral-100 p-10 flex justify-center"><div className="w-6 h-6 rounded-full border-2 border-neutral-200 border-t-emerald-500 animate-spin" /></div>
         ) : list.length <= (scope === 'friends' && !meHidden ? 1 : 0) ? (
           <div className="bg-white rounded-[28px] border border-neutral-100 p-8 text-center">
-            <div className="text-3xl mb-2">{scope === 'friends' ? '🤝' : '🏁'}</div>
+            {scope === 'friends' ? <div className="text-3xl mb-2">🤝</div> : <EmptyArt src="/ui/empty-ranking.webp" icon={Trophy} />}
             <p className="text-sm font-black text-neutral-900 mb-1">{scope === 'friends' ? '아직 함께하는 친구가 없어요' : '아직 랭킹에 등록한 길드나 개인이 없어요'}</p>
             <p className="text-xs font-bold text-neutral-500 mb-4">{scope === 'friends' ? '친구를 추가하면 서로의 기록을 보고 순위를 비교할 수 있어요.' : '길드를 만들어 랭킹에 등록하거나, 개인으로 참가해 첫 1위가 되어 보세요.'}</p>
             <div className="flex gap-2 justify-center">

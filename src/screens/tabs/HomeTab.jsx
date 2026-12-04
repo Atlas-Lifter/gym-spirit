@@ -1,6 +1,7 @@
 import React from 'react';
 import { NoticeBanner } from '../../NoticeBanner.jsx';
-import { CheckCircle2, ChevronRight, Dumbbell, MoreVertical, Plus, Sparkles, Utensils, Zap } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Dumbbell, History, MoreVertical, Plus, Sparkles, Utensils, Zap } from 'lucide-react';
+import { EmptyArt } from '../../components/EmptyArt.jsx';
 import { WEEKLY_GOAL_MIN, cardioStats } from '../../data/cardio.js';
 import { getExName, getExTarget } from '../../data/catalog.js';
 import { formatDate } from '../../lib/dates.js';
@@ -45,7 +46,7 @@ export function HomeTab() {
           </div>
           <div onClick={() => setActiveTab('analysis')} className="flex-1 bg-white p-4 rounded-[24px] border border-neutral-100 flex items-center gap-3 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-pointer active:scale-95 group">
             <div className="bg-blue-50 p-2.5 rounded-xl border border-blue-100 group-hover:scale-110 transition-all"><Zap className="w-5 h-5 text-blue-600" /></div>
-            <div><div className="font-black text-sm text-neutral-900">근육 회복도</div><div className="text-[11px] font-black text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded mt-0.5 w-max">상세 보기</div></div>
+            <div><div className="font-black text-sm text-neutral-900">근육 회복도</div><div className="text-[11px] font-bold text-neutral-400 mt-0.5">부위별 상태</div></div>
           </div>
         </div>
 
@@ -84,6 +85,14 @@ export function HomeTab() {
           {(() => {
             const todayWorkout = safeWorkouts[currentDate] || [];
             const otherPastDates = pastWorkoutDates.filter(d => d !== currentDate).slice(0, 3);
+            const isToday = currentDate === formatDate(new Date());
+            // 예전 루틴 불러오기 · 추천 프로그램 (화면을 가리던 떠 있는 버튼 대신 루틴 칸 안에)
+            const moreStarts = (
+              <div className="grid grid-cols-2 gap-2 w-full">
+                <button onClick={() => setIsRoutineLoaderOpen(true)} className="flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-neutral-100 text-neutral-700 font-black text-sm active:scale-95 transition-transform"><History className="w-4 h-4" /> 이전 기록 불러오기</button>
+                <button onClick={() => setActiveTab('program')} className="flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-blue-50 text-blue-700 font-black text-sm active:scale-95 transition-transform"><Sparkles className="w-4 h-4" /> 추천 프로그램</button>
+              </div>
+            );
             return (
               <>
                 {todayWorkout.length > 0 ? (
@@ -100,13 +109,15 @@ export function HomeTab() {
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-neutral-50 border border-neutral-100 p-8 rounded-[28px] text-center shadow-inner mt-4 flex flex-col items-center">
-                    <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm border border-neutral-100"><Dumbbell className="w-8 h-8 text-neutral-300" /></div>
-                    <p className="text-sm font-bold text-neutral-500 mb-1">이 날짜에 기록된 루틴이 없습니다.</p>
-                    <p className="text-xs font-bold text-neutral-400 mb-6">하단의 버튼을 눌러 바로 훈련을 시작해보세요!</p>
-                    <button onClick={() => guardNewWorkout(() => { setSession([]); setWorkoutDurationSec(0); setCurrentScreen('workout'); })} className="bg-emerald-500 text-white font-black px-6 py-3 rounded-xl shadow-[0_5px_15px_rgba(16,185,129,0.3)] hover:bg-emerald-600 active:scale-95 transition-all">빈 운동 시작하기</button>
+                  <div className="bg-white border border-neutral-100 px-5 pt-6 pb-5 rounded-[28px] text-center shadow-sm mt-2 flex flex-col items-center">
+                    <EmptyArt src="/ui/empty-routine.webp" icon={Dumbbell} />
+                    <p className="text-base font-black text-neutral-800 mb-1">{isToday ? '오늘 운동을 시작해 볼까요?' : '이 날짜엔 기록한 운동이 없어요'}</p>
+                    <p className="text-xs font-bold text-neutral-500 mb-5 leading-relaxed">빈 운동으로 바로 시작하거나,<br />예전 루틴·추천 프로그램을 불러올 수 있어요.</p>
+                    <button onClick={() => guardNewWorkout(() => { setSession([]); setWorkoutDurationSec(0); setCurrentScreen('workout'); })} className="w-full mb-2 bg-emerald-500 text-white font-black py-3.5 rounded-2xl shadow-[0_5px_15px_rgba(16,185,129,0.3)] hover:bg-emerald-600 active:scale-95 transition-all flex items-center justify-center gap-1.5"><Plus className="w-4 h-4 stroke-[3]" /> 빈 운동 시작하기</button>
+                    {moreStarts}
                   </div>
                 )}
+                {todayWorkout.length > 0 && moreStarts}
 
                 {otherPastDates.length > 0 && (
                   <div className="pt-6 border-t border-neutral-100 mt-6">
@@ -141,10 +152,6 @@ export function HomeTab() {
         </div>
       </div>
 
-      <div className="fixed bottom-[96px] left-0 right-0 px-6 flex gap-3 pointer-events-none z-10">
-        <button onClick={() => { setIsRoutineLoaderOpen(true); }} className="flex-1 bg-[#4b4e54] text-white font-black py-4 rounded-2xl text-center shadow-xl hover:bg-neutral-700 transition-colors active:scale-95 pointer-events-auto text-lg">이전 기록 불러오기</button>
-        <button onClick={() => setActiveTab('program')} className="flex-1 bg-gradient-to-r from-emerald-500 to-blue-600 text-white font-black py-4 rounded-2xl flex items-center justify-center gap-2 shadow-[0_10px_25px_rgba(37,99,235,0.35)] hover:brightness-110 transition-all active:scale-95 pointer-events-auto text-lg"><Sparkles className="w-5 h-5" /> 추천 프로그램</button>
-      </div>
     </div>
   );
 }

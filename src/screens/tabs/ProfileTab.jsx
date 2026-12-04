@@ -71,18 +71,18 @@ export function ProfileTab() {
          <div className="grid grid-cols-3 gap-3 mb-6">
            <div onClick={openBodyStatsModal} className="bg-neutral-50 rounded-2xl p-4 text-center border border-neutral-100 cursor-pointer hover:bg-neutral-100 hover:shadow-md transition-all shadow-inner group">
               <div className="text-[11px] font-bold text-neutral-500 mb-1 group-hover:text-neutral-700">몸무게</div>
-              <div className="font-black text-xl text-neutral-900">{activeUser?.bodyStats?.weight || '-'}<span className="text-xs text-neutral-400 ml-0.5">kg</span></div>
+              <div className="font-black text-xl text-neutral-900">{activeUser?.bodyStats?.weight ? <>{activeUser.bodyStats.weight}<span className="text-xs text-neutral-400 ml-0.5">kg</span></> : <span className="text-sm text-[#4768ff]">+ 입력</span>}</div>
            </div>
            <div onClick={openBodyStatsModal} className="bg-neutral-50 rounded-2xl p-4 text-center border border-neutral-100 cursor-pointer hover:bg-neutral-100 hover:shadow-md transition-all shadow-inner group">
               <div className="text-[11px] font-bold text-neutral-500 mb-1 group-hover:text-neutral-700">골격근량</div>
-              <div className="font-black text-xl text-neutral-900">{activeUser?.bodyStats?.muscle || '-'}<span className="text-xs text-neutral-400 ml-0.5">kg</span></div>
+              <div className="font-black text-xl text-neutral-900">{activeUser?.bodyStats?.muscle ? <>{activeUser.bodyStats.muscle}<span className="text-xs text-neutral-400 ml-0.5">kg</span></> : <span className="text-sm text-[#4768ff]">+ 입력</span>}</div>
            </div>
            <div onClick={openBodyStatsModal} className="bg-neutral-50 rounded-2xl p-4 text-center border border-neutral-100 cursor-pointer hover:bg-neutral-100 hover:shadow-md transition-all shadow-inner group">
               <div className="text-[11px] font-bold text-neutral-500 mb-1 group-hover:text-neutral-700">체지방률</div>
-              <div className="font-black text-xl text-neutral-900">{activeUser?.bodyStats?.fat || '-'}<span className="text-xs text-neutral-400 ml-0.5">%</span></div>
+              <div className="font-black text-xl text-neutral-900">{activeUser?.bodyStats?.fat ? <>{activeUser.bodyStats.fat}<span className="text-xs text-neutral-400 ml-0.5">%</span></> : <span className="text-sm text-[#4768ff]">+ 입력</span>}</div>
            </div>
          </div>
-         <button onClick={openBodyStatsModal} className="w-full bg-neutral-100 text-neutral-600 font-black py-4 rounded-2xl text-sm hover:bg-neutral-200 transition-colors active:scale-[0.98] mb-6">스탯 입력 및 수정하기</button>
+         <button onClick={openBodyStatsModal} className="w-full bg-neutral-100 text-neutral-600 font-black py-4 rounded-2xl text-sm hover:bg-neutral-200 transition-colors active:scale-[0.98] mb-6">{activeUser?.bodyStats?.weight ? '몸 기록 수정하기' : '몸 기록 입력하기 · 아바타 체형이 맞춰져요'}</button>
 
          {amAdmin && (
                  <div className="mb-4 rounded-[24px] p-4 text-white overflow-hidden" style={{ background: HERO_BG }}>
