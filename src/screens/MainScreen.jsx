@@ -17,6 +17,7 @@ import { ProgramTab } from './tabs/ProgramTab.jsx';
 import { RankingScreen } from './tabs/RankingScreen.jsx';
 import { WeekStrip } from './tabs/WeekStrip.jsx';
 import { AvatarStudio } from '../components/AvatarStudio.jsx';
+import { RoutineLoader } from '../components/RoutineLoader.jsx';
 import { useApp } from '../appContext.js';
 
 
@@ -252,30 +253,7 @@ export function MainScreen() {
         );
       })()}
 
-      {isRoutineLoaderOpen && (
-        <div className="fixed inset-0 bg-black/70 z-[70] flex justify-end flex-col animate-fade-in" onClick={() => setIsRoutineLoaderOpen(false)}>
-          <div className="bg-white text-neutral-900 w-full h-[85vh] rounded-t-[40px] flex flex-col shadow-[0_-20px_50px_rgba(0,0,0,0.5)] animate-slide-up relative overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-center pt-3 pb-2 bg-white"><div className="w-12 h-1.5 bg-neutral-200 rounded-full"></div></div>
-            <h2 className="text-2xl font-black tracking-tight text-center mb-4 bg-white pb-2">이전 기록 불러오기</h2>
-            {pastWorkoutDates.length > 0 ? (
-              <div className="flex-1 overflow-y-auto px-5 pt-5 bg-neutral-50 space-y-3">
-                {pastWorkoutDates.map((date, idx) => (
-                  <button key={`ld-${idx}`} onClick={() => setSelectedPastDate(date)} className={`w-full text-left p-5 rounded-[24px] border-2 transition-all active:scale-[0.98] ${selectedPastDate === date ? 'bg-neutral-800 text-white border-neutral-800 shadow-md' : 'bg-white text-neutral-800 border-neutral-200 hover:border-neutral-300 shadow-sm'}`}>
-                    <div className="font-black text-lg">{date} 루틴</div>
-                    <div className="text-sm font-bold text-neutral-400 mt-1">{(safeWorkouts[date]||[]).length}개 종목 수행</div>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-10 opacity-50 bg-neutral-50"><History className="w-16 h-16 mb-4 text-neutral-400"/><p className="font-bold text-neutral-500 text-center">아직 저장된 과거 기록이 없습니다.</p></div>
-            )}
-            <div className="px-5 pt-4 pb-6 bg-white mt-auto border-t border-neutral-100 flex gap-3">
-              <button onClick={() => { setIsRoutineLoaderOpen(false); guardNewWorkout(() => { setSession([]); setWorkoutDurationSec(0); setCurrentScreen('workout'); }); }} className="flex-1 bg-[#4b4e54] text-white font-black py-4 rounded-xl hover:bg-neutral-700 transition-colors text-lg active:scale-95">빈 운동 시작</button>
-              <button onClick={() => { if(selectedPastDate){ loadSpecificWorkout(selectedPastDate); setIsRoutineLoaderOpen(false); }}} className={`flex-1 font-black py-4 rounded-xl transition-all text-lg active:scale-95 ${selectedPastDate ? 'bg-emerald-500 text-white shadow-[0_10px_25px_rgba(16,185,129,0.3)]' : 'bg-neutral-100 text-neutral-400'}`} disabled={!selectedPastDate}>불러오기</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {isRoutineLoaderOpen && <RoutineLoader />}
 
       {isAvatarStudioOpen && (
         <AvatarStudio profile={currentUser?.profile || {}} bodyStats={currentUser?.bodyStats} pose={avatarPose}

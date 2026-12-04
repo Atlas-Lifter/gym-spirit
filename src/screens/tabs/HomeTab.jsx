@@ -2,6 +2,7 @@ import React from 'react';
 import { NoticeBanner } from '../../NoticeBanner.jsx';
 import { CheckCircle2, ChevronRight, Dumbbell, History, MoreVertical, Plus, Sparkles, Utensils, Zap } from 'lucide-react';
 import { EmptyArt } from '../../components/EmptyArt.jsx';
+import { dayLabel } from '../../components/RoutineLoader.jsx';
 import { WEEKLY_GOAL_MIN, cardioStats } from '../../data/cardio.js';
 import { getExName, getExTarget } from '../../data/catalog.js';
 import { formatDate } from '../../lib/dates.js';
@@ -99,7 +100,7 @@ export function HomeTab() {
                   <div onClick={() => setSelectedDayDetailModal(currentDate)} className="bg-white border-2 border-emerald-400 p-5 rounded-[28px] shadow-md relative hover:shadow-lg hover:border-emerald-500 transition-all cursor-pointer group mt-2">
                     <div className="absolute -top-3 left-5 bg-emerald-500 text-white text-[10px] font-black px-3 py-1 rounded-full shadow-sm flex items-center gap-1"><CheckCircle2 className="w-3 h-3"/> 오운완 완료</div>
                     <div className="flex justify-between items-start mb-2 mt-2">
-                      <h3 className="font-black text-xl text-neutral-900 group-hover:text-emerald-600 transition-colors">{currentDate === formatDate(new Date()) ? '오늘의 훈련' : `${currentDate.split('-')[1]}월 ${currentDate.split('-')[2]}일 훈련`}</h3>
+                      <h3 className="font-black text-xl text-neutral-900 group-hover:text-emerald-600 transition-colors">{currentDate === formatDate(new Date()) ? '오늘의 훈련' : `${dayLabel(currentDate).full} 훈련`}</h3>
                       <div className="relative"><button onClick={(e) => { e.stopPropagation(); setSelectedPastDate(currentDate); setIsRoutineLoaderOpen(true); }} className="text-neutral-400 p-1.5 hover:bg-neutral-100 rounded-full transition-colors active:scale-90"><MoreVertical className="w-5 h-5"/></button></div>
                     </div>
                     <p className="text-sm text-neutral-500 mb-4 font-bold">{[...new Set(todayWorkout.map(ex => getExTarget(ex).split('(')[0]))].join(', ') || '전신'}</p>
@@ -132,7 +133,7 @@ export function HomeTab() {
                         return (
                           <div key={`hist-${idx}`} onClick={() => setSelectedDayDetailModal(date)} className="bg-white border border-neutral-100 p-4 rounded-[24px] shadow-sm relative hover:shadow-md hover:border-emerald-400 transition-all cursor-pointer group">
                             <div className="flex justify-between items-start mb-1.5">
-                              <h3 className="font-black text-lg text-neutral-900 group-hover:text-emerald-600 transition-colors">{date.split('-')[1]}월 {date.split('-')[2]}일 <span className={`text-sm font-black ${dow === 0 ? 'text-rose-400' : dow === 6 ? 'text-blue-400' : 'text-neutral-400'}`}>({'일월화수목금토'[dow]})</span></h3>
+                              <h3 className="font-black text-lg text-neutral-900 group-hover:text-emerald-600 transition-colors">{dayLabel(date).md} <span className={`text-sm font-black ${dow === 0 ? 'text-rose-400' : dow === 6 ? 'text-blue-400' : 'text-neutral-400'}`}>({'일월화수목금토'[dow]})</span></h3>
                               <div className="relative"><button onClick={(e) => { e.stopPropagation(); setSelectedPastDate(date); setIsRoutineLoaderOpen(true); }} className="text-neutral-400 p-1.5 hover:bg-neutral-100 rounded-full transition-colors active:scale-90"><MoreVertical className="w-5 h-5"/></button></div>
                             </div>
                             <p className="text-xs text-neutral-500 mb-3 font-bold">{targets}</p>

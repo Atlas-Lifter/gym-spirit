@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { dayLabel } from '../components/RoutineLoader.jsx';
 import { Camera, ChevronLeft, Minus, Plus, Search, Trash2, Utensils, X } from 'lucide-react';
 import { FOOD_DB, FOOD_CATEGORIES, foodTags } from '../data/foods.js';
 import { GlobalOverlays } from './GlobalOverlays.jsx';
@@ -64,7 +65,7 @@ export function DietScreen() {
         <div className="bg-white p-6 rounded-[32px] shadow-sm border border-neutral-100">
            <div className="flex justify-between items-end mb-6">
              <div>
-               <p className="text-xs font-black text-neutral-400 mb-1">{currentDate.split('-')[1]}월 {currentDate.split('-')[2]}일</p>
+               <p className="text-xs font-black text-neutral-400 mb-1">{dayLabel(currentDate).full}</p>
                <h2 className="text-2xl font-black text-neutral-900">오늘의 섭취량</h2>
              </div>
              <div className="text-right"><div className="text-3xl font-black text-[#4768ff]">{todayMacros.cal.toLocaleString()} <span className="text-base text-neutral-400 font-bold">kcal</span></div></div>

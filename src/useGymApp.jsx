@@ -657,7 +657,7 @@ export function useGymApp() {
     setCurrentDate(formatDate(new Date()));
     setWorkoutDurationSec(0);
     setCurrentScreen('workout');
-    showToast(`${dateStr} 루틴을 성공적으로 복사했습니다!`);
+    { const [y, m, d] = dateStr.split('-').map(Number); showToast(`${m}월 ${d}일 (${'일월화수목금토'[new Date(y, m - 1, d).getDay()]}) 루틴을 불러왔어요. 세트를 끝낼 때마다 체크해 주세요.`); }
   });
   const loadProgramWorkout = (programId) => guardNewWorkout(() => {
     const prog = PROGRAMS.find(p => p.id === String(programId));
