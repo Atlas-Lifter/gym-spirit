@@ -3,10 +3,10 @@ import { HERO_BG, TRON_GRID } from '../theme.js';
 import { BarChart2, Bell, Calculator, CalendarDays, Camera, ChevronLeft, ChevronRight, Clock, Dumbbell, Edit3, History, Info, LayoutGrid, Trophy, User, Users, X, Zap } from 'lucide-react';
 import { SmartExerciseThumbnail } from '../components/ExerciseVisuals.jsx';
 import { MUSCLE_SUBGROUPS } from '../data/anatomy.js';
-import { ACC_COLORS, BOTTOM_COLORS, EXERCISE_OPTIONS, HAIR_COLORS, PROGRAMS, SHIRT_COLORS, getExId, getExName, getExTarget } from '../data/catalog.js';
+import { EXERCISE_OPTIONS, PROGRAMS, getExId, getExName, getExTarget } from '../data/catalog.js';
 import { EXERCISE_GUIDES } from '../exerciseGuides.js';
 import { calculate1RM, formatDate } from '../lib/dates.js';
-import { AVATAR_SHOE_COLORS, AVATAR_SKIN_TONES, FullBodyAvatar } from '../realAvatar.jsx';
+import { FullBodyAvatar } from '../realAvatar.jsx';
 import { GlobalOverlays } from './GlobalOverlays.jsx';
 import { CalendarPopup } from './CalendarPopup.jsx';
 import { AnalysisTab } from './tabs/AnalysisTab.jsx';
@@ -16,6 +16,7 @@ import { ProfileTab } from './tabs/ProfileTab.jsx';
 import { ProgramTab } from './tabs/ProgramTab.jsx';
 import { RankingScreen } from './tabs/RankingScreen.jsx';
 import { WeekStrip } from './tabs/WeekStrip.jsx';
+import { AvatarStudio } from '../components/AvatarStudio.jsx';
 import { useApp } from '../appContext.js';
 
 
@@ -65,7 +66,6 @@ export function MainScreen() {
     pastWorkoutDates,
     pickMuscleSub,
     profilesById,
-    renderAccessoryCategory,
     safeWorkouts,
     saveBodyStats,
     saveManualRm,
@@ -277,57 +277,8 @@ export function MainScreen() {
       )}
 
       {isAvatarStudioOpen && (
-        <div className="fixed inset-0 bg-[#111111] z-[90] flex flex-col items-center pt-8 p-4 animate-fade-in" onClick={e=>e.stopPropagation()}>
-          <div className="w-full max-w-md bg-neutral-900 rounded-[40px] border border-neutral-800 shadow-2xl animate-slide-up flex flex-col h-[90vh] overflow-hidden">
-            <div className="px-6 py-5 flex justify-between items-center border-b border-neutral-800 bg-neutral-900 z-10">
-              <button onClick={() => setIsAvatarStudioOpen(false)} className="text-neutral-400 hover:text-white flex items-center gap-1 font-bold transition-colors"><ChevronLeft className="w-5 h-5"/> 닫기</button>
-              <h2 className="text-xl font-black text-white tracking-tight">아바타 스튜디오 2.0</h2>
-              <button onClick={() => { setIsAvatarStudioOpen(false); showToast("아바타가 성공적으로 저장되었습니다!"); }} className="text-[#4768ff] font-black text-sm bg-blue-500/10 px-3 py-1.5 rounded-lg active:scale-95">저장</button>
-            </div>
-            <div className="flex-1 overflow-y-auto hide-scrollbar pb-6 bg-neutral-950">
-              <div className="flex flex-col items-center my-8 relative">
-                <div className="absolute inset-0 bg-gradient-to-b from-neutral-800/20 to-transparent pointer-events-none"></div>
-                <div className="relative mb-6 drop-shadow-[0_20px_30px_rgba(0,0,0,0.5)]"><FullBodyAvatar profile={currentUser?.profile} bodyStats={currentUser?.bodyStats} size="w-56 h-[380px]" pose={avatarPose} /></div>
-              </div>
-              <div className="px-6 space-y-8">
-                <div>
-                  <span className="text-xs font-black text-neutral-500 mb-3 block tracking-widest uppercase">성별 베이스</span>
-                  <div className="flex gap-3">
-                     <button onClick={() => updateProfile({ gender: 'male' })} className={`flex-1 py-4 rounded-2xl font-black text-sm transition-all border-2 ${currentUser?.profile?.gender === 'male' ? 'bg-[#4768ff] text-white border-[#4768ff] shadow-[0_5px_15px_rgba(71,104,255,0.3)]' : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:bg-neutral-800'}`}>남자 (근육형)</button>
-                     <button onClick={() => updateProfile({ gender: 'female' })} className={`flex-1 py-4 rounded-2xl font-black text-sm transition-all border-2 ${currentUser?.profile?.gender === 'female' ? 'bg-[#4768ff] text-white border-[#4768ff] shadow-[0_5px_15px_rgba(71,104,255,0.3)]' : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:bg-neutral-800'}`}>여자 (슬림형)</button>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-xs font-black text-neutral-500 mb-3 block tracking-widest uppercase">얼굴 표정</span>
-                  <div className="flex gap-3">
-                     <button onClick={() => updateProfile({ faceExpression: 'normal' })} className={`flex-1 py-4 rounded-2xl font-black text-sm transition-all border-2 ${currentUser?.profile?.faceExpression === 'normal' ? 'bg-[#4768ff] text-white border-[#4768ff]' : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:bg-neutral-800'}`}>기본</button>
-                     <button onClick={() => updateProfile({ faceExpression: 'smile' })} className={`flex-1 py-4 rounded-2xl font-black text-sm transition-all border-2 ${currentUser?.profile?.faceExpression === 'smile' ? 'bg-[#4768ff] text-white border-[#4768ff]' : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:bg-neutral-800'}`}>미소</button>
-                     <button onClick={() => updateProfile({ faceExpression: 'angry' })} className={`flex-1 py-4 rounded-2xl font-black text-sm transition-all border-2 ${currentUser?.profile?.faceExpression === 'angry' ? 'bg-[#4768ff] text-white border-[#4768ff]' : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:bg-neutral-800'}`}>진지</button>
-                     <button onClick={() => updateProfile({ faceExpression: 'effort' })} className={`flex-1 py-4 rounded-2xl font-black text-sm transition-all border-2 ${currentUser?.profile?.faceExpression === 'effort' ? 'bg-[#4768ff] text-white border-[#4768ff]' : 'bg-neutral-900 text-neutral-400 border-neutral-800 hover:bg-neutral-800'}`}>기합</button>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-xs font-black text-neutral-500 mb-3 block tracking-widest uppercase">피부 톤</span>
-                  <div className="flex bg-neutral-900 p-4 rounded-[20px] border border-neutral-800 shadow-inner gap-3 overflow-x-auto hide-scrollbar">
-                    {AVATAR_SKIN_TONES.map(color => (<button key={`skinColor-${color}`} onClick={() => updateProfile({ skinColor: color })} style={{ backgroundColor: color }} aria-label="피부 톤 선택" className={`w-10 h-10 flex-shrink-0 rounded-full border-2 transition-all ${(currentUser?.profile?.skinColor || AVATAR_SKIN_TONES[1]) === color ? 'border-white scale-110 shadow-md ring-2 ring-white/20' : 'border-neutral-700 opacity-60 hover:opacity-100'}`} />))}
-                  </div>
-                </div>
-                {renderAccessoryCategory("상의", "topStyle", "shirtColor", [{ label: "티셔츠", value: "tshirt" }, { label: "민소매", value: "tank" }, { label: currentUser?.profile?.gender === 'female' ? "크롭 후디" : "후드티", value: "hoodie" }, ...(currentUser?.profile?.gender === 'female' ? [] : [{ label: "스트링어", value: "stringer" }]), { label: currentUser?.profile?.gender === 'female' ? "스포츠 브라" : "상의 탈의", value: "none" }], SHIRT_COLORS, 'tshirt', currentUser?.profile?.gender === 'female')}
-                {renderAccessoryCategory("하의", "bottomStyle", "bottomColor", [{ label: "반바지", value: "shorts" }, { label: "조거 팬츠", value: "joggers" }, { label: "레깅스", value: "leggings" }], BOTTOM_COLORS, 'shorts')}
-                {renderAccessoryCategory("운동화", "shoeStyle", "shoeColor", [{ label: "러닝화", value: "runner" }], AVATAR_SHOE_COLORS, 'runner')}
-                {renderAccessoryCategory("머리 장식 (모자/밴드)", "hat", "hatColor", [{ label: "없음", value: "none" }, { label: "헤어밴드", value: "headband" }, { label: "스냅백", value: "cap" }, { label: "비니", value: "beanie" }, { label: "반다나", value: "bandana" }])}
-                {renderAccessoryCategory("얼굴 장식 (안경/마스크)", "faceAcc", "faceAccColor", [{ label: "없음", value: "none" }, { label: "뿔테안경", value: "glasses" }, { label: "선글라스", value: "sunglasses" }, { label: "마스크", value: "mask" }, { label: "스포츠 고글", value: "goggles" }])}
-                {renderAccessoryCategory("목 장식 (목걸이/헤드폰)", "neckAcc", "neckAccColor", [{ label: "없음", value: "none" }, { label: "체인 목걸이", value: "chain" }, { label: "스포츠 수건", value: "towel" }, { label: "헤드폰", value: "headphones" }, { label: "군번줄", value: "dogtag" }])}
-                {renderAccessoryCategory("바디 장식 (가방/장비)", "bodyAcc", "bodyAccColor", [{ label: "없음", value: "none" }, { label: "리프팅벨트", value: "belt" }, { label: "중량조끼", value: "vest" }, { label: "크로스백", value: "bag" }, { label: "무릎 보호대", value: "kneesleeve" }])}
-                {renderAccessoryCategory("헤어 스타일", "hairStyle", "hairColor", [{ label: "민머리", value: "none" }, { label: "짧은머리", value: "short" }, { label: "투블럭", value: "classic" }, { label: "스파이키", value: "spiky" }, { label: "긴머리", value: "long" }, { label: "포니테일", value: "ponytail" }, { label: "단발", value: "bob" }, { label: "올림머리", value: "bun" }, { label: "포마드", value: "pompadour" }, { label: "울프컷", value: "wolf" }, { label: "레게머리", value: "dreads" }, { label: "양갈래 땋은머리", value: "braids" }, { label: "크루컷", value: "crew" }], HAIR_COLORS)}
-                {renderAccessoryCategory("수염 (Facial Hair)", "facialHair", "hairColor", [{ label: "없음", value: "none" }, { label: "콧수염", value: "mustache" }, { label: "턱수염", value: "goatee" }, { label: "풀 비어드", value: "beard" }, { label: "짧은 수염", value: "stubble" }], HAIR_COLORS)}
-                {renderAccessoryCategory("타투 & 흉터 (Tattoo)", "tattoo", "tattooColor", [{ label: "없음", value: "none" }, { label: "상처", value: "scar" }, { label: "눈밑 십자가", value: "cross" }, { label: "가슴 트라이벌", value: "chest_tribal" }, { label: "팔 트라이벌", value: "arm_tribal" }], ["#171717", "#ef4444", "#3b82f6", "#10b981", "#f59e0b"])}
-                {renderAccessoryCategory("특수 오라 (Aura & Effects)", "aura", "auraColor", [{ label: "없음", value: "none" }, { label: "은은한 빛", value: "glow" }, { label: "타오르는 불꽃", value: "fire" }, { label: "강력한 번개", value: "lightning" }, { label: "서리 오라", value: "frost" }, { label: "암흑 오라", value: "dark" }, { label: "땀방울", value: "sweat" }], ACC_COLORS)}
-                <div className="pb-8"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AvatarStudio profile={currentUser?.profile || {}} bodyStats={currentUser?.bodyStats} pose={avatarPose}
+          onChange={updateProfile} onClose={() => setIsAvatarStudioOpen(false)} onSaved={() => showToast('아바타를 저장했어요!')} />
       )}
 
       {isFullCalendarOpen && <CalendarPopup />}

@@ -44,12 +44,33 @@ const SKIN_FILTERS = [
 ];
 
 // 예전 값·성별에 없는 옷은 비슷한 것으로 바꿔 보여 준다
+// (여자 바탕 그림은 스포츠 브라를 입고 있어서 '상의 없음'이면 그대로)
+const SHARED_TOPS = ['tshirt', 'tank', 'compression', 'zipup', 'oversized'];
 const TOP_FOR = {
-  male: { tshirt: 'tshirt', tank: 'tank', hoodie: 'hoodie', stringer: 'stringer', none: null },
-  female: { tshirt: 'tshirt', tank: 'tank', hoodie: 'crophoodie', stringer: 'tank', none: 'bra' },
+  male: { ...Object.fromEntries(SHARED_TOPS.map(t => [t, t])), hoodie: 'hoodie', stringer: 'stringer', sleevehoodie: 'sleevehoodie', croptank: 'tank', none: null },
+  female: { ...Object.fromEntries(SHARED_TOPS.map(t => [t, t])), hoodie: 'crophoodie', stringer: 'tank', sleevehoodie: 'crophoodie', croptank: 'croptank', none: null },
 };
-const NECK = { chain: 'chain', towel: 'towel', headphones: 'headphones', dogtag: 'dogtag' };
-const BODY_ACC = { belt: 'belt', vest: 'vest', bag: 'bag', kneesleeve: 'kneesleeve' };
+const SHOE = { runner: 'shoes', hightops: 'hightops', liftshoes: 'liftshoes', slides: 'slides' };
+const NECK = { chain: 'chain', towel: 'towel', headphones: 'headphones', dogtag: 'dogtag', medal: 'medal', whistle: 'whistle' };
+const BODY_ACC = { belt: 'belt', vest: 'vest', bag: 'bag', kneesleeve: 'kneesleeve', wraps: 'wraps', gloves: 'gloves' };
+
+// 이 성별에서 이 항목의 그림이 있는지 (꾸미기 칸에 보일지). '없음'은 늘 있다
+const WEAR_FIELD = { topStyle: (g, v) => TOP_FOR[g][v], bottomStyle: (g, v) => v, shoeStyle: (g, v) => SHOE[v], neckAcc: (g, v) => NECK[v], bodyAcc: (g, v) => BODY_ACC[v] };
+const HEAD_FIELD = { hairStyle: 'hair', facialHair: 'beard', hat: 'hat', faceAcc: 'face' };
+export const avatarHas = (gender, field, value) => {
+  if (value === 'none' && field !== 'topStyle') return true;
+  const g = gender === 'female' ? 'f' : 'm';
+  if (WEAR_FIELD[field]) {
+    const item = WEAR_FIELD[field](gender === 'female' ? 'female' : 'male', value);
+    if (item === null) return true;
+    return !!item && (MANIFEST.wear[`${g}-average`] || []).includes(item);
+  }
+  if (HEAD_FIELD[field]) return !!MANIFEST.head[`${g}-${HEAD_FIELD[field]}-${value}`];
+  if (field === 'faceExpression') return value === 'normal' || !!MANIFEST.face?.[`${g}-${value}`];
+  if (field === 'tattoo') return !!MANIFEST.tattoo?.[value];
+  if (field === 'aura') return value === 'sweat' || !!MANIFEST.aura?.[value];
+  return true;
+};
 
 // 타투 자리: [가운데 x, 가운데 y, 너비, 회전] (몸 그림 px)
 const tattooPlace = (name, b) => {
@@ -133,7 +154,7 @@ export const avatarSpec = (profile, bodyStats) => {
     const neck = NECK[profile?.neckAcc] || null;
     const bodyAcc = BODY_ACC[profile?.bodyAcc !== undefined ? profile.bodyAcc : (legacyAcc === 'belt' ? 'belt' : 'none')] || null;
     // 아래에서 위로: 신발 → 하의 → 무릎 보호대 → 상의 → 벨트·조끼·가방 → 목 장식
-    wear('shoes', profile?.shoeColor || AVATAR_SHOE_COLORS[0]);
+    wear(SHOE[profile?.shoeStyle] || 'shoes', profile?.shoeColor || AVATAR_SHOE_COLORS[0]);
     wear(bottom, profile?.bottomColor || '#171717');
     if (bodyAcc === 'kneesleeve') wear('kneesleeve', profile?.bodyAccColor || '#171717');
     wear(top, profile?.shirtColor || '#10b981');
@@ -151,7 +172,9 @@ export const avatarSpec = (profile, bodyStats) => {
     const hairColor = profile?.hairColor || '#171717';
     const hat = profile?.hat !== undefined ? profile.hat : (legacyAcc === 'headband' || legacyAcc === 'cap' ? legacyAcc : 'none');
     const faceAcc = profile?.faceAcc !== undefined ? profile.faceAcc : (legacyAcc === 'glasses' ? 'glasses' : 'none');
-    head('hair', profile?.hairStyle || 'classic', hairColor);
+    // 고른 머리 그림이 없으면(아직 안 그린 것) 민머리 대신 비슷한 짧은 머리로
+    const hairName = profile?.hairStyle || 'classic';
+    head('hair', hairName === 'none' || MANIFEST.head[`${g}-hair-${hairName}`] ? hairName : ['classic', 'short', 'crew'].find(n => MANIFEST.head[`${g}-hair-${n}`]), hairColor);
     if (gender === 'male') head('beard', profile?.facialHair || 'none', hairColor);
     head('face', faceAcc, profile?.faceAccColor || '#171717');
     head('hat', hat, profile?.hatColor || '#ef4444');
@@ -243,7 +266,8 @@ export const PhotoAvatar = ({ profile, bodyStats, size = 'w-32 h-64', crop = fal
     return <Tinted key={L.id} src={L.src} color={L.color} style={box} />;
   });
 
-  const showAura = !crop && aura !== 'none' && aura !== 'sweat';
+  // crop: true·'head' 얼굴, 'top' 상체, 'bottom' 하체, 'feet' 발, 'full' 전신 (꾸미기 칸 미리보기용, 오라도 보임)
+  const showAura = (!crop || crop === 'full') && aura !== 'none' && aura !== 'sweat';
   if (showAura) ensureAuraCss();
   const auraArt = showAura && hasAuraArt(aura);
   const auraAnim = aura === 'fire' ? 'gsAuraFlicker 0.9s infinite' : aura === 'lightning' ? 'gsAuraBolt 1.6s infinite' : 'gsAuraPulse 2.8s ease-in-out infinite';
@@ -280,17 +304,19 @@ export const PhotoAvatar = ({ profile, bodyStats, size = 'w-32 h-64', crop = fal
         position: 'absolute', inset: 0, width: '100%', height: '100%', filter: skinFilter,
       }} />
       {layers}
-      {aura === 'sweat' && !crop && (
+      {aura === 'sweat' && (!crop || crop === 'full') && (
         <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 30%, rgba(255,255,255,0.18), transparent 60%)', mixBlendMode: 'screen', pointerEvents: 'none' }} />
       )}
     </div>
   );
 
   if (crop) {
-    // 얼굴만: 머리를 가운데 두고 확대
+    // 얼굴만: 머리를 가운데 두고 확대. 다른 부분은 정사각형으로 그 자리를 가운데 둔다
     const hg = spec.head;
-    const S = hg.w * 2.2;
-    const x0 = hg.cx - S / 2, y0 = hg.top - hg.w * 0.3;
+    const REGION = { top: [0.36, 0.4], bottom: [0.66, 0.4], feet: [0.91, 0.22], full: [0.5, 1] };
+    const r = REGION[crop];
+    const S = r ? PH * r[1] : hg.w * 2.2;
+    const x0 = r ? PW / 2 - S / 2 : hg.cx - S / 2, y0 = r ? PH * r[0] - S / 2 : hg.top - hg.w * 0.3;
     return (
       <div className={`${size} relative overflow-hidden`} role="img" aria-label="내 아바타">
         <div style={{ position: 'absolute', width: `${(PW / S) * 100}%`, height: `${(PH / S) * 100}%`, left: `${(-x0 / S) * 100}%`, top: `${(-y0 / S) * 100}%` }}>
