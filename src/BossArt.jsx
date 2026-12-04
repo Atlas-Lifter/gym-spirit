@@ -361,7 +361,7 @@ const BASE = {
   ogre: ['#a3a3a3', '#525252'], demon: ['#ef4444', '#991b1b'], dragon: ['#22c55e', '#14532d'], sloth: ['#a8a29e', '#57534e'], pizza: ['#fde047', '#f59e0b'],
 };
 
-// 보스 일러스트 (Gemini로 만든 그림, 배경을 지운 webp): public/bosses/<종류>-<속성>-<1~4단계>.webp
+// 보스 일러스트 (GPT 로 다시 그린 사실적인 3D 그림, 배경을 지운 webp · .tools/gpt/boss_queue.py): public/bosses/<종류>-<속성>-<1~4단계>.webp
 // 부활 단계 1·2·3은 같은 번호 그림, 4단계 이상은 4번(최종 형태) 그림에 효과가 더 강해진다
 const BOSS_IMG_KINDS = new Set(['sofa', 'chicken', 'phone', 'alarm', 'cola', 'ramen', 'bed', 'goblin', 'ogre', 'demon', 'dragon', 'sloth', 'pizza']);
 export const bossImage = (kind, elementKey, stage = 1) => (BOSS_IMG_KINDS.has(kind) && elementKey ? `/bosses/${kind}-${elementKey}-${Math.max(1, Math.min(4, Number(stage) || 1))}.webp` : null);
