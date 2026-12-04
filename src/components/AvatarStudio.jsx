@@ -57,14 +57,19 @@ export const AvatarStudio = ({ profile = {}, bodyStats, pose, onChange, onClose,
   };
   const random = () => {
     const up = {};
+    // 같은 항목을 여러 묶음으로 나눠 보여 주는 곳(바지·수영복)은 합쳐서 하나를 고른다
+    const byField = {};
     STUDIO_TABS.forEach(t => (t.groups || []).forEach(g => {
       if (g.only && g.only !== gender) return;
-      const opts = visibleOptions(g, gender);
+      const f = (byField[g.field] ||= { g, opts: [] });
+      f.opts.push(...visibleOptions(g, gender));
+    }));
+    Object.values(byField).forEach(({ g, opts }) => {
       if (!opts.length) return;
       // 타투·오라·장비는 절반쯤 '없음'
       up[g.field] = g.def === 'none' && Math.random() < 0.5 ? 'none' : pick(opts).value;
       up[g.colorField] = pick(g.colors);
-    }));
+    });
     up.faceExpression = pick(EXPRESSIONS.filter(x => avatarHas(gender, 'faceExpression', x.value))).value;
     change(up);
   };
@@ -140,7 +145,7 @@ export const AvatarStudio = ({ profile = {}, bodyStats, pose, onChange, onClose,
               const val = profile[g.field] || g.def;
               const opts = visibleOptions(g, gender);
               return (
-                <div key={g.field}>
+                <div key={g.title || g.field}>
                   {g.title && <div className="text-[11px] font-black text-neutral-300 mb-2">{g.title}</div>}
                   <div className="grid grid-cols-4 gap-2">
                     {opts.map(opt => (
@@ -149,7 +154,7 @@ export const AvatarStudio = ({ profile = {}, bodyStats, pose, onChange, onClose,
                       </Tile>
                     ))}
                   </div>
-                  {(g.alwaysColor || val !== 'none') && g.colorField && (
+                  {!g.noColor && val !== 'none' && g.colorField && (
                     <Swatches colors={g.colors} value={profile[g.colorField] || g.colors[0]} onPick={c => change({ [g.colorField]: c })} />
                   )}
                 </div>

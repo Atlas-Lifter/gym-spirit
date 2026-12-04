@@ -45,14 +45,14 @@ const SKIN_FILTERS = [
 
 // 예전 값·성별에 없는 옷은 비슷한 것으로 바꿔 보여 준다
 // (여자 바탕 그림은 스포츠 브라를 입고 있어서 '상의 없음'이면 그대로)
-const SHARED_TOPS = ['tshirt', 'tank', 'compression', 'zipup', 'oversized'];
+const SHARED_TOPS = ['tshirt', 'tank', 'compression', 'zipup', 'oversized', 'sweatshirt', 'windbreaker', 'padvest', 'singlet'];
 const TOP_FOR = {
-  male: { ...Object.fromEntries(SHARED_TOPS.map(t => [t, t])), hoodie: 'hoodie', stringer: 'stringer', sleevehoodie: 'sleevehoodie', croptank: 'tank', none: null },
-  female: { ...Object.fromEntries(SHARED_TOPS.map(t => [t, t])), hoodie: 'crophoodie', stringer: 'tank', sleevehoodie: 'crophoodie', croptank: 'croptank', none: null },
+  male: { ...Object.fromEntries(SHARED_TOPS.map(t => [t, t])), hoodie: 'hoodie', stringer: 'stringer', sleevehoodie: 'sleevehoodie', croptank: 'tank', croplong: 'compression', none: null },
+  female: { ...Object.fromEntries(SHARED_TOPS.map(t => [t, t])), hoodie: 'crophoodie', stringer: 'tank', sleevehoodie: 'crophoodie', croptank: 'croptank', croplong: 'croplong', none: null },
 };
-const SHOE = { runner: 'shoes', hightops: 'hightops', liftshoes: 'liftshoes', slides: 'slides' };
+const SHOE = { runner: 'shoes', hightops: 'hightops', liftshoes: 'liftshoes', slides: 'slides', court: 'court', socks: 'socks', none: null };
 const NECK = { chain: 'chain', towel: 'towel', headphones: 'headphones', dogtag: 'dogtag', medal: 'medal', whistle: 'whistle' };
-const BODY_ACC = { belt: 'belt', vest: 'vest', bag: 'bag', kneesleeve: 'kneesleeve', wraps: 'wraps', gloves: 'gloves' };
+const BODY_ACC = { belt: 'belt', vest: 'vest', bag: 'bag', kneesleeve: 'kneesleeve', wraps: 'wraps', gloves: 'gloves', armband: 'armband', elbowsleeve: 'elbowsleeve', backpack: 'backpack' };
 
 // 이 성별에서 이 항목의 그림이 있는지 (꾸미기 칸에 보일지). '없음'은 늘 있다
 const WEAR_FIELD = { topStyle: (g, v) => TOP_FOR[g][v], bottomStyle: (g, v) => v, shoeStyle: (g, v) => SHOE[v], neckAcc: (g, v) => NECK[v], bodyAcc: (g, v) => BODY_ACC[v] };
@@ -130,6 +130,9 @@ export const avatarSpec = (profile, bodyStats) => {
   const skin = LEGACY_SKIN[profile?.skinColor] || profile?.skinColor || AVATAR_SKIN_TONES[1];
   const skinFilter = gm ? 'none' : (SKIN_FILTERS[Math.max(0, AVATAR_SKIN_TONES.indexOf(skin))] || 'none');
   const have = new Set(MANIFEST.wear[key] || []);
+  // 수영복·대회복은 바탕 옷 대신 입은 몸 그림으로 바꾸고, 그 위에 색을 곱한다
+  const bottom = profile?.bottomStyle || 'shorts';
+  const swim = !gm && !!MANIFEST.swim?.[`${key}-${bottom}`];
   const layers = [];
   if (!gm) {
     const hg = body.head;
@@ -150,11 +153,10 @@ export const avatarSpec = (profile, bodyStats) => {
   if (!gm) {
     const legacyAcc = profile?.accessory || 'none';
     const top = TOP_FOR[gender][profile?.topStyle || 'tshirt'] ?? null;
-    const bottom = profile?.bottomStyle || 'shorts';
     const neck = NECK[profile?.neckAcc] || null;
     const bodyAcc = BODY_ACC[profile?.bodyAcc !== undefined ? profile.bodyAcc : (legacyAcc === 'belt' ? 'belt' : 'none')] || null;
     // 아래에서 위로: 신발 → 하의 → 무릎 보호대 → 상의 → 벨트·조끼·가방 → 목 장식
-    wear(SHOE[profile?.shoeStyle] || 'shoes', profile?.shoeColor || AVATAR_SHOE_COLORS[0]);
+    if (profile?.shoeStyle !== 'none') wear(SHOE[profile?.shoeStyle] || 'shoes', profile?.shoeColor || AVATAR_SHOE_COLORS[0]);
     wear(bottom, profile?.bottomColor || '#171717');
     if (bodyAcc === 'kneesleeve') wear('kneesleeve', profile?.bodyAccColor || '#171717');
     wear(top, profile?.shirtColor || '#10b981');
@@ -181,7 +183,7 @@ export const avatarSpec = (profile, bodyStats) => {
   }
   return {
     key, head: body.head, gm, skinFilter, layers,
-    bodySrc: gm ? `${IMG}/gm/${key}.webp` : `${IMG}/body/${key}.webp`,
+    bodySrc: gm ? `${IMG}/gm/${key}.webp` : swim ? `${IMG}/body/${key}-${bottom}.webp` : `${IMG}/body/${key}.webp`,
     aura: profile?.aura || 'none', auraColor: profile?.auraColor || '#eab308',
   };
 };
