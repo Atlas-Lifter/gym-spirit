@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import MANIFEST from './data/avatarManifest.json';
 import { AVATAR_SHOE_COLORS, AVATAR_SKIN_TONES, LEGACY_SKIN } from './avatarOptions.js';
 
@@ -8,6 +8,7 @@ import { AVATAR_SHOE_COLORS, AVATAR_SKIN_TONES, LEGACY_SKIN } from './avatarOpti
 // · 그림을 못 불러오면 예전 그림 아바타(fallback)로 보여 준다
 
 const [PW, PH] = MANIFEST.panel;
+const loadImg = (src) => new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = src; });
 const IMG = '/avatar';
 
 // ── 체형 고르기 ───────────────────────────────────────────
@@ -80,6 +81,117 @@ const tattooPlace = (name, b) => {
   if (name === 'chest_tribal' && c) return [c.cx, c.cy, c.w, 0];
   if (name === 'arm_tribal' && a) return [a.cx, a.cy, a.w * 1.2, 22];
   return null;
+};
+
+// ── 체형 조절 ─────────────────────────────────────────────
+// 몸 그림마다 찾아 둔 부위 자리(bodies[*].tune, .tools/gpt/tune_anchors.py)를 중심으로
+// 몸·옷 그림을 똑같이 부드럽게 늘리거나 줄인다 (옷이 몸에 맞은 채로 같이 바뀐다)
+// 값은 -1(작게) ~ 1(크게). 머리 쪽 조각은 그대로 둔다
+export const BODY_TUNE = {
+  female: [['chest', '가슴'], ['waist', '허리'], ['hip', '골반'], ['glute', '엉덩이'], ['thigh', '허벅지'], ['arm', '팔']],
+  male: [['shoulder', '어깨'], ['chest', '가슴'], ['arm', '팔'], ['lat', '등 (광배)'], ['waist', '허리'], ['thigh', '허벅지'], ['calf', '종아리']],
+};
+const warpOps = (t, tune) => {
+  const o = [], cx = t.cx, w = t.w;
+  const amp = (k, up, down) => { const v = Math.max(-1, Math.min(1, +tune[k] || 0)); return v > 0 ? up * v : down * v; };
+  // 부풀리기(양쪽 대칭) · 가로 띠 늘리기
+  const bulge = (x, y, R, a) => { if (a) o.push([0, x, y, R, a], [0, 2 * cx - x, y, R, a]); };
+  const band = (y, sy, half, a) => { if (a) o.push([1, y, sy, half, a]); };
+  bulge(cx + t.pec.dx, t.pec.y, t.pec.r * 1.3, amp('chest', 0.6, 0.35));
+  bulge(t.shoulder.x, t.shoulder.y, t.shoulder.r * 1.25, amp('shoulder', 0.6, 0.3));
+  bulge(t.arm.x, t.arm.y, t.arm.r * 1.2, amp('arm', 0.65, 0.3));
+  bulge(t.glute.x, t.glute.y, t.glute.r * 1.3, amp('glute', 0.3, 0.15));
+  bulge(t.thigh.x, t.thigh.y, t.thigh.r * 1.5, amp('thigh', 0.45, 0.25));
+  bulge(t.calf.x, t.calf.y, t.calf.r * 1.6, amp('calf', 0.6, 0.3));
+  band(t.lat.y, w * 0.7, t.lat.half, amp('lat', 0.18, 0.1));
+  band(t.waist.y, w * 0.5, t.waist.half, amp('waist', 0.16, 0.16));
+  band(t.hip.y, (t.crotch - t.waist.y) * 0.6, t.hip.half, amp('hip', 0.11, 0.06));
+  return o;
+};
+// 결과 그림의 (x, y) 에 원래 그림의 어디를 가져올지
+const warpPoint = (w, x, y) => {
+  const { cx, w: hw } = w.t;
+  for (const op of w.ops) {
+    if (op[0] === 0) {
+      const [, x0, y0, R, a] = op;
+      const f = 1 + a * Math.exp(-((x - x0) ** 2 + (y - y0) ** 2) / (R * R));
+      x = x0 + (x - x0) / f; y = y0 + (y - y0) / f;
+    } else {
+      const [, y0, sy, half, a] = op;
+      const h0 = half * 1.1, h1 = h0 + 0.6 * hw;
+      let hx = Math.min(1, Math.max(0, (h1 - Math.abs(x - cx)) / (h1 - h0))); hx = hx * hx * (3 - 2 * hx);
+      x = cx + (x - cx) / (1 + a * Math.exp(-(((y - y0) / sy) ** 2)) * hx);
+    }
+  }
+  return [x, y];
+};
+const warpMaps = new Map();
+const warpMap = (w) => {
+  let m = warpMaps.get(w.key);
+  if (m) return m;
+  const sx = new Float32Array(PW * PH), sy = new Float32Array(PW * PH);
+  for (let y = 0, i = 0; y < PH; y++) for (let x = 0; x < PW; x++, i++) { const p = warpPoint(w, x, y); sx[i] = p[0]; sy[i] = p[1]; }
+  m = { sx, sy };
+  warpMaps.set(w.key, m);
+  if (warpMaps.size > 6) warpMaps.delete(warpMaps.keys().next().value);
+  return m;
+};
+const warpToUrl = (im, w) => new Promise((resolve) => {
+  const c = document.createElement('canvas'); c.width = PW; c.height = PH;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0, PW, PH);
+  const src = g.getImageData(0, 0, PW, PH).data;
+  const out = g.createImageData(PW, PH), d = out.data;
+  const { sx, sy } = warpMap(w);
+  for (let i = 0; i < PW * PH; i++) {
+    const fxs = sx[i], fys = sy[i];
+    if (fxs < 0 || fys < 0 || fxs > PW - 1 || fys > PH - 1) continue;
+    const x0 = fxs | 0, y0 = fys | 0, fx = fxs - x0, fy = fys - y0;
+    const x1 = Math.min(PW - 1, x0 + 1), y1 = Math.min(PH - 1, y0 + 1);
+    const p00 = (y0 * PW + x0) * 4, p10 = (y0 * PW + x1) * 4, p01 = (y1 * PW + x0) * 4, p11 = (y1 * PW + x1) * 4;
+    // 가장자리 색이 어두워지지 않게 투명도를 곱해서 섞는다
+    const w00 = (1 - fx) * (1 - fy) * src[p00 + 3], w10 = fx * (1 - fy) * src[p10 + 3], w01 = (1 - fx) * fy * src[p01 + 3], w11 = fx * fy * src[p11 + 3];
+    const a = w00 + w10 + w01 + w11;
+    if (a <= 0) continue;
+    const o = i * 4;
+    d[o] = (src[p00] * w00 + src[p10] * w10 + src[p01] * w01 + src[p11] * w11) / a;
+    d[o + 1] = (src[p00 + 1] * w00 + src[p10 + 1] * w10 + src[p01 + 1] * w01 + src[p11 + 1] * w11) / a;
+    d[o + 2] = (src[p00 + 2] * w00 + src[p10 + 2] * w10 + src[p01 + 2] * w01 + src[p11 + 2] * w11) / a;
+    d[o + 3] = a;
+  }
+  g.putImageData(out, 0, 0);
+  c.toBlob(b => resolve(b ? URL.createObjectURL(b) : null), 'image/webp', 0.92);
+});
+// 늘린 그림 (src|모양) → blob 주소. 오래 안 쓴 것부터 버린다
+const warpReady = new Map(), warpPending = new Map();
+const warpGet = (src, w) => {
+  const k = `${src}|${w.key}`, u = warpReady.get(k);
+  if (u) { warpReady.delete(k); warpReady.set(k, u); }
+  return u;
+};
+export const warpSrc = (src, w) => {
+  if (!w) return Promise.resolve(src);
+  const k = `${src}|${w.key}`;
+  if (warpReady.has(k)) return Promise.resolve(warpGet(src, w));
+  if (!warpPending.has(k)) {
+    warpPending.set(k, loadImg(src).then(im => warpToUrl(im, w)).catch(() => null).then(u => {
+      warpPending.delete(k);
+      warpReady.set(k, u || src);
+      while (warpReady.size > 160) {
+        const [ok, ou] = warpReady.entries().next().value;
+        warpReady.delete(ok);
+        if (ou && ou.startsWith('blob:')) URL.revokeObjectURL(ou);
+      }
+      return u || src;
+    }));
+  }
+  return warpPending.get(k);
+};
+// 타투처럼 자리를 정해 붙이는 조각은 그 가운데가 옮겨 가는 만큼만 같이 옮긴다
+const warpBox = (box, w) => {
+  if (!w || !box) return box;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2, [sx, sy] = warpPoint(w, cx, cy);
+  return { ...box, x: box.x + (cx - sx), y: box.y + (cy - sy) };
 };
 
 // 회색 명암 그림 위에 고른 색을 곱한다
@@ -181,19 +293,22 @@ export const avatarSpec = (profile, bodyStats) => {
     head('face', faceAcc, profile?.faceAccColor || '#171717');
     head('hat', hat, profile?.hatColor || '#ef4444');
   }
+  // 체형 조절: 이 성별에서 고를 수 있는 부위만, 0.05 단위로
+  const tv = profile?.bodyTune || {};
+  const parts = body.tune ? BODY_TUNE[gender].map(([k]) => [k, Math.round((+tv[k] || 0) * 20) / 20]).filter(([, v]) => v) : [];
+  const warp = parts.length ? { key: `${key}|${parts.map(p => p.join(':')).join(',')}`, t: body.tune, ops: warpOps(body.tune, Object.fromEntries(parts)) } : null;
+  if (warp) layers.forEach(L => { if (L.ink) L.box = warpBox(L.box, warp); });
   return {
-    key, head: body.head, gm, skinFilter, layers,
+    key, head: body.head, gm, skinFilter, layers, warp,
     bodySrc: gm ? `${IMG}/gm/${key}.webp` : swim ? `${IMG}/body/${key}-${bottom}.webp` : `${IMG}/body/${key}.webp`,
     aura: profile?.aura || 'none', auraColor: profile?.auraColor || '#eab308',
   };
 };
 
-const loadImg = (src) => new Promise((resolve, reject) => { const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = src; });
-
 // 캔버스에 실사 아바타를 그린다 (오운완 카드 저장용). x·y 는 왼쪽 위, h 는 그릴 높이
 export const drawPhotoAvatar = async (ctx, spec, x, y, h) => {
   const k = h / PH;
-  const body = await loadImg(spec.bodySrc);
+  const body = await loadImg(await warpSrc(spec.bodySrc, spec.warp));
   const art = hasAuraArt(spec.aura);
   if (art) {
     // 오라 첫 장면: 고른 색으로 칠한 빛 + 밝은 심지
@@ -216,7 +331,7 @@ export const drawPhotoAvatar = async (ctx, spec, x, y, h) => {
   ctx.restore();
   for (const L of spec.layers) {
     let im;
-    try { im = await loadImg(L.src); } catch (e) { continue; }
+    try { im = await loadImg(L.box ? L.src : await warpSrc(L.src, spec.warp)); } catch (e) { continue; }
     const b = L.box || { x: 0, y: 0, w: PW, h: PH };
     const w = Math.max(1, Math.round(b.w * k)), hh = Math.max(1, Math.round(b.h * k));
     if (L.plain) {
@@ -253,7 +368,21 @@ export const drawPhotoAvatar = async (ctx, spec, x, y, h) => {
 
 export const PhotoAvatar = ({ profile, bodyStats, size = 'w-32 h-64', crop = false, fallback: Fallback, ...rest }) => {
   const [failed, setFailed] = useState(false);
+  const [, bump] = useState(0);
   const spec = avatarSpec(profile, bodyStats);
+  // 체형 조절: 늘린 그림이 준비되면 바꿔 끼운다 (몸이 아직이면 전부 원래 그림, 몸이 됐으면 아직인 조각만 잠깐 숨김)
+  const warp = spec?.warp;
+  const need = warp ? [spec.bodySrc, ...spec.layers.filter(L => !L.box).map(L => L.src)] : [];
+  const missing = warp ? need.filter(s => !warpGet(s, warp)) : [];
+  useEffect(() => {
+    if (!missing.length) return undefined;
+    let live = true;
+    Promise.all(missing.map(s => warpSrc(s, warp))).then(() => { if (live) bump(n => n + 1); });
+    return () => { live = false; };
+  }, [missing.join('|'), warp?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bodyReady = !warp || !!warpGet(spec.bodySrc, warp);
+  const W = (src) => (warp && bodyReady && warpGet(src, warp)) || src;
+  const hidden = (src) => warp && bodyReady && !warpGet(src, warp);
   if (failed || !spec) return Fallback ? <Fallback profile={profile} bodyStats={bodyStats} size={size} crop={crop} {...rest} /> : null;
   const { skinFilter, aura, auraColor } = spec;
   const layers = spec.layers.map(L => {
@@ -265,7 +394,8 @@ export const PhotoAvatar = ({ profile, bodyStats, size = 'w-32 h-64', crop = fal
         WebkitMaskImage: `url(${L.src})`, maskImage: `url(${L.src})`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
       }} />
     );
-    return <Tinted key={L.id} src={L.src} color={L.color} style={box} />;
+    if (L.box) return <Tinted key={L.id} src={L.src} color={L.color} style={box} />;
+    return <Tinted key={L.id} src={W(L.src)} color={L.color} style={{ ...box, visibility: hidden(L.src) ? 'hidden' : undefined }} />;
   });
 
   // crop: true·'head' 얼굴, 'top' 상체, 'bottom' 하체, 'feet' 발, 'full' 전신 (꾸미기 칸 미리보기용, 오라도 보임)
@@ -275,7 +405,7 @@ export const PhotoAvatar = ({ profile, bodyStats, size = 'w-32 h-64', crop = fal
   const auraAnim = aura === 'fire' ? 'gsAuraFlicker 0.9s infinite' : aura === 'lightning' ? 'gsAuraBolt 1.6s infinite' : 'gsAuraPulse 2.8s ease-in-out infinite';
   const auraBlur = aura === 'fire' ? 10 : aura === 'lightning' ? 6 : 12;
 
-  const { bodySrc } = spec;
+  const bodySrc = W(spec.bodySrc);
   const figure = (
     <div style={{ position: 'relative', height: '100%', aspectRatio: `${PW} / ${PH}`, margin: '0 auto' }}>
       {auraArt && (
@@ -302,7 +432,7 @@ export const PhotoAvatar = ({ profile, bodyStats, size = 'w-32 h-64', crop = fal
           filter: `brightness(0) drop-shadow(0 0 ${auraBlur * 0.4}px ${auraColor}) drop-shadow(0 0 ${auraBlur}px ${auraColor}) drop-shadow(0 0 ${auraBlur * 1.8}px ${auraColor})`,
         }} />
       )}
-      <img src={bodySrc} alt="" draggable={false} onError={() => setFailed(true)} style={{
+      <img src={bodySrc} alt="" draggable={false} onError={() => { if (bodySrc === spec.bodySrc) setFailed(true); }} style={{
         position: 'absolute', inset: 0, width: '100%', height: '100%', filter: skinFilter,
       }} />
       {layers}

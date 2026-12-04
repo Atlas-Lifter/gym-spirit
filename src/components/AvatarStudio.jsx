@@ -3,7 +3,7 @@ import { Check, Dices, RotateCcw, X } from 'lucide-react';
 import { FullBodyAvatar } from '../realAvatar.jsx';
 import { AVATAR_SKIN_TONES } from '../avatarOptions.js';
 import { EXPRESSIONS, STUDIO_TABS, visibleOptions } from '../avatarCatalog.js';
-import { avatarHas } from '../photoAvatar.jsx';
+import { avatarHas, BODY_TUNE } from '../photoAvatar.jsx';
 
 // 아바타 꾸미기: 위에는 내 아바타가 고정, 아래에서 탭을 골라 그림 칸으로 바꾼다
 // · 칸마다 '그걸 입은 내 아바타'의 그 부분을 보여 준다 (머리·상체·하체·발·전신)
@@ -21,6 +21,34 @@ const Swatches = ({ colors, value, onPick, label = '색상' }) => (
     </div>
   </div>
 );
+
+// 체형 조절 한 줄: 가운데가 기본, 왼쪽은 작게 · 오른쪽은 크게
+const TuneSlider = ({ label, value, onStart, onChange }) => {
+  const v = Math.round((value || 0) * 100);
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-16 flex-shrink-0 text-[11px] font-black text-neutral-300">{label}</span>
+      <div className="relative flex-1 h-8 flex items-center">
+        <div className="absolute inset-x-0 h-1.5 rounded-full bg-white/10" />
+        <div className="absolute left-1/2 w-0.5 h-3 bg-white/25 -translate-x-1/2" />
+        <div className="absolute h-1.5 rounded-full bg-emerald-400"
+          style={{ left: v < 0 ? `${50 + v / 2}%` : '50%', width: `${Math.abs(v) / 2}%` }} />
+        <input type="range" min={-100} max={100} step={5} value={v} aria-label={label}
+          onPointerDown={onStart} onKeyDown={onStart}
+          onChange={e => onChange(Number(e.target.value) / 100)}
+          className="gs-tune absolute inset-0 w-full opacity-100 appearance-none bg-transparent cursor-pointer" />
+      </div>
+      <button onClick={() => { onStart(); onChange(0); }} disabled={!v}
+        className={`w-10 flex-shrink-0 text-right text-[11px] font-black tabular-nums ${v ? 'text-emerald-300' : 'text-neutral-600'}`}>
+        {v > 0 ? `+${v}` : v}
+      </button>
+    </div>
+  );
+};
+const TUNE_CSS = `
+.gs-tune::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:9999px;background:#fff;border:3px solid #34d399;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.gs-tune::-moz-range-thumb{width:18px;height:18px;border-radius:9999px;background:#fff;border:3px solid #34d399}
+.gs-tune::-webkit-slider-runnable-track{background:transparent}.gs-tune::-moz-range-track{background:transparent}`;
 
 const Tile = ({ selected, label, onClick, children }) => (
   <button onClick={onClick} className="flex flex-col items-center gap-1 active:scale-95 transition-transform">
@@ -44,6 +72,10 @@ export const AvatarStudio = ({ profile = {}, bodyStats, pose, onChange, onClose,
     setHistory(h => [...h.slice(-30), prev]);
     onChange(updates);
   };
+  // 체형 조절: 끌기 시작할 때 한 번만 되돌리기에 남기고, 끄는 동안은 바로 반영
+  const tune = profile.bodyTune || {};
+  const tuneStart = () => setHistory(h => [...h.slice(-30), { bodyTune: profile.bodyTune }]);
+  const tuneSet = (k, v) => onChange({ bodyTune: { ...tune, [k]: v } });
   const undo = () => {
     const prev = history[history.length - 1];
     if (!prev) return;
@@ -137,7 +169,21 @@ export const AvatarStudio = ({ profile = {}, bodyStats, pose, onChange, onClose,
               </div>
             </div>
             <Swatches label="피부 톤" colors={AVATAR_SKIN_TONES} value={profile.skinColor || AVATAR_SKIN_TONES[1]} onPick={c => change({ skinColor: c })} />
-            <p className="text-[10px] font-bold text-neutral-500 leading-relaxed">체형은 몸무게·골격근·체지방 기록에 맞춰 자동으로 바뀌어요.</p>
+            <div>
+              <style>{TUNE_CSS}</style>
+              <div className="flex items-center justify-between mb-1">
+                <div className="text-[11px] font-black text-neutral-300">{gender === 'female' ? '몸매 조절' : '근육 조절'}</div>
+                {BODY_TUNE[gender].some(([k]) => tune[k]) && (
+                  <button onClick={() => change({ bodyTune: {} })} className="text-[10px] font-black text-neutral-400 px-2 py-1 rounded-lg bg-white/5 active:scale-95">모두 기본으로</button>
+                )}
+              </div>
+              <div className="space-y-0.5">
+                {BODY_TUNE[gender].map(([k, label]) => (
+                  <TuneSlider key={k} label={label} value={tune[k]} onStart={tuneStart} onChange={v => tuneSet(k, v)} />
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] font-bold text-neutral-500 leading-relaxed">기본 체형은 몸무게·골격근·체지방 기록에 맞춰 자동으로 바뀌고, 여기서 부위별로 더 다듬을 수 있어요.</p>
+            </div>
           </div>
         ) : (
           <div className="pt-4 space-y-6">
