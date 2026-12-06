@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { reloadOnce } from './reloadOnce.js';
 
 // 운동 설명서·요령 데이터(합쳐서 약 230KB)는 처음 쓸 때 따로 받는다 (첫 화면을 빨리 띄우려고)
 let G = null, T = null, loading = null;
 const subs = new Set();
 export const loadGuides = () => (loading ||= Promise.all([import('../exerciseGuides.js'), import('../data/exerciseTips.js')])
-  .then(([g, t]) => { G = g.EXERCISE_GUIDES; T = t.EXERCISE_TIPS; subs.forEach(f => f()); return { G, T }; }));
+  .then(([g, t]) => { G = g.EXERCISE_GUIDES; T = t.EXERCISE_TIPS; subs.forEach(f => f()); return { G, T }; })
+  .catch((e) => { loading = null; reloadOnce(); throw e; }));
 export const guidesNow = () => (G ? { G, T } : null);
 // active 일 때만 받아 온다. 받은 뒤에는 { G: 설명서, T: 요령 }, 아직이면 null
 export const useGuides = (active = true) => {

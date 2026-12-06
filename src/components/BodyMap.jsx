@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { reloadOnce } from '../lib/reloadOnce.js';
 
 // 근육 도형 데이터(약 110KB)는 처음 그릴 때 따로 받는다 (첫 화면을 빨리 띄우려고)
 let BODY_PATHS = null, loadingPaths = null;
 const pathSubs = new Set();
-export const loadBodyPaths = () => (loadingPaths ||= import('../data/bodyPaths.js').then(m => { BODY_PATHS = m.BODY_PATHS; pathSubs.forEach(f => f()); }));
+export const loadBodyPaths = () => (loadingPaths ||= import('../data/bodyPaths.js').then(m => { BODY_PATHS = m.BODY_PATHS; pathSubs.forEach(f => f()); }).catch((e) => { loadingPaths = null; reloadOnce(); throw e; }));
 const useBodyPaths = () => {
   const [, bump] = useState(0);
   useEffect(() => {

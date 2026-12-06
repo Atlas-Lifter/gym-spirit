@@ -1,4 +1,5 @@
 import { lazy } from 'react';
+import { reloadOnce } from './reloadOnce.js';
 import { loadGuides } from './guides.js';
 import { loadBodyPaths } from '../components/BodyMap.jsx';
 
@@ -15,7 +16,7 @@ const LOADERS = {
   AvatarStudio: () => import('../components/AvatarStudio.jsx'),
   RoutineLoader: () => import('../components/RoutineLoader.jsx'),
 };
-const named = (name) => lazy(() => LOADERS[name]().then(m => ({ default: m[name] })));
+const named = (name) => lazy(() => LOADERS[name]().then(m => ({ default: m[name] })).catch((e) => { reloadOnce(); throw e; }));
 export const L = Object.fromEntries(Object.keys(LOADERS).map(k => [k, named(k)]));
 
 let prefetched = false;
