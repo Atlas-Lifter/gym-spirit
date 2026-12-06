@@ -4,7 +4,7 @@ import { MUSCLE_GROUP } from '../recovery.js';
 import { useApp } from '../appContext.js';
 import { BodyFigure, cropBox } from './BodyMap.jsx';
 import { EXERCISE_OPTIONS } from '../data/catalog.js';
-import { EXERCISE_GUIDES } from '../exerciseGuides.js';
+import { useGuides } from '../lib/guides.js';
 import { exercisePhotos } from '../data/exercisePhotos.js';
 import { PATTERNS } from '../movementPatterns.jsx';
 import { PoseFigure } from '../poseFigure.jsx';
@@ -28,7 +28,7 @@ export const motionFrameOf = (guide) => {
 };
 export const ExerciseMotionThumb = ({ exerciseId, size = 'w-14 h-14', showShadow = false }) => {
   const ref = useRef(null);
-  const guide = EXERCISE_GUIDES[exerciseId];
+  const guide = useGuides()?.G[exerciseId];
   useLayoutEffect(() => {
     const svg = ref.current?.querySelector('svg');
     if (!svg) return;
@@ -92,6 +92,8 @@ export const ExercisePhotoPair = ({ exerciseId }) => {
 // 종목 썸네일: 실제 운동 사진(없으면 동작 그림)을 먼저, 그 옆에 해부도로 주동근(진한 빨강)·협응근(연한 빨강)을 보여준다
 export const SmartExerciseThumbnail = ({ exerciseId, target, size = "w-14 h-14", showShadow = true, motion = true }) => {
   const [photoFailed, setPhotoFailed] = useState(false);
+  const hasPhoto = !photoFailed && !!exercisePhotos(exerciseId);
+  const guides = useGuides(motion && !hasPhoto); // 사진이 없을 때만 동작 그림용 설명서를 받는다
   const exercise = EXERCISE_OPTIONS.find(e => e.id === exerciseId) || { id: exerciseId, name: '', target: target || '전신' };
   const muscleBox = (
     <div className={`${size} bg-[#f3f4f7] rounded-xl flex items-center justify-center overflow-hidden border border-neutral-200 flex-shrink-0 ${showShadow ? 'shadow-md' : ''}`}>
@@ -107,7 +109,7 @@ export const SmartExerciseThumbnail = ({ exerciseId, target, size = "w-14 h-14",
       </div>
     );
   }
-  if (!motion || !EXERCISE_GUIDES[exerciseId]) return muscleBox;
+  if (!motion || !guides?.G[exerciseId]) return muscleBox;
   return (
     <div className="flex gap-1 flex-shrink-0">
       <ExerciseMotionThumb exerciseId={exerciseId} size={size} showShadow={showShadow} />

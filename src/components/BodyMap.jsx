@@ -1,5 +1,19 @@
-import React from 'react';
-import { BODY_PATHS } from '../data/bodyPaths.js';
+import React, { useEffect, useState } from 'react';
+
+// 근육 도형 데이터(약 110KB)는 처음 그릴 때 따로 받는다 (첫 화면을 빨리 띄우려고)
+let BODY_PATHS = null, loadingPaths = null;
+const pathSubs = new Set();
+export const loadBodyPaths = () => (loadingPaths ||= import('../data/bodyPaths.js').then(m => { BODY_PATHS = m.BODY_PATHS; pathSubs.forEach(f => f()); }));
+const useBodyPaths = () => {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (BODY_PATHS) return undefined;
+    const f = () => bump(n => n + 1);
+    pathSubs.add(f); loadBodyPaths();
+    return () => { pathSubs.delete(f); };
+  }, []);
+  return BODY_PATHS;
+};
 
 // 근육 지도 (MuscleMap 도형, src/data/bodyPaths.js). 남녀 · 앞뒤
 // 도형 이름(slug)을 앱의 근육 id(anatomy.js)로 이어 준다
@@ -28,11 +42,13 @@ const OVERLAY = {
 const SKIN = new Set(['head', 'neck', 'hands', 'feet', 'knees', 'ankles', 'hipFlexors']);
 const SKIP = new Set(['upperTrapezius', 'lowerTrapezius', 'upperAbs', 'lowerAbs', 'innerQuad', 'outerQuad']);
 
-export const bodyOf = (gender, side) => BODY_PATHS[gender === 'female' || gender === 'f' ? 'f' : 'm'][side === 'back' ? 'back' : 'front'];
+export const bodyOf = (gender, side) => BODY_PATHS && BODY_PATHS[gender === 'female' || gender === 'f' ? 'f' : 'm'][side === 'back' ? 'back' : 'front'];
 
 // fillOf(muscleIds, slug) → 색, 쓰지 않으면 null (그때는 idle 색). 세부 도형은 해당 근육 하나로 부른다
 export const BodyFigure = ({ gender = 'male', side = 'front', fillOf, onPart, viewBox, className = 'w-full h-full', skin = '#e9ebef', idle = '#d5d9e0', hair = '#9aa3b2', title }) => {
+  useBodyPaths();
   const body = bodyOf(gender, side);
+  if (!body) return <svg viewBox={viewBox || '0 0 727 1280'} className={className} aria-hidden="true" />;
   const vb = viewBox || body.viewBox.join(' ');
   const base = BASE[side === 'back' ? 'back' : 'front'];
   const over = OVERLAY[side === 'back' ? 'back' : 'front'];

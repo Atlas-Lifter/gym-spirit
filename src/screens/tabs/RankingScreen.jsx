@@ -36,6 +36,7 @@ export function RankingScreen() {
     setRankingScope,
     adminMode,
     openAdminUser,
+    setActiveTab,
   } = useApp();
   // 초대 링크로 가입한 직후 한 번만 길드 화면으로 연다
   useEffect(() => { if (rankingScope !== 'global') setRankingScope('global'); }, []);
@@ -81,6 +82,7 @@ export function RankingScreen() {
       loading={rankLoading}
       Avatar3={FullBodyAvatar}
       onAdminUser={adminMode ? openAdminUser : undefined}
+      onGoWorkout={() => { setActiveTab('workout'); window.scrollTo(0, 0); }}
     />
   );
 }

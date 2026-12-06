@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { dayLabel } from '../components/RoutineLoader.jsx';
+import { dayLabel } from '../lib/dates.js';
 import { Camera, ChevronLeft, Minus, Plus, Search, Trash2, Utensils, X } from 'lucide-react';
 import { FOOD_DB, FOOD_CATEGORIES, foodTags } from '../data/foods.js';
 import { GlobalOverlays } from './GlobalOverlays.jsx';

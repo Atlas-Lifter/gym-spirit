@@ -54,7 +54,7 @@ export const RaidArena = ({ raid, members = [], meId, todayIdx, isThisWeek = tru
         {/* 보스 */}
         <div className="absolute right-[-6px] bottom-1" style={{ animation: ko ? 'none' : 'ra-bob 2.6s ease-in-out infinite' }}>
           <div style={{ animation: !ko && fighters.length ? `ra-hit ${CYCLE / Math.max(1, shown.length)}s linear infinite, ra-flash ${CYCLE / Math.max(1, shown.length)}s linear infinite` : 'none' }}>
-            <div style={{ filter: stage > 1 ? `drop-shadow(0 0 ${Math.min(18, 4 + stage * 3)}px ${stage >= 3 ? '#ff2d2d' : el.glow})` : 'none' }}>
+            <div style={{ filter: [stage > 1 ? `drop-shadow(0 0 ${Math.min(18, 4 + stage * 3)}px ${stage >= 3 ? '#ff2d2d' : el.glow})` : '', 100 - (raid.pct || 0) <= 50 ? `sepia(${100 - raid.pct <= 25 ? 0.35 : 0.15}) saturate(1.2) hue-rotate(-12deg)` : ''].filter(Boolean).join(' ') || 'none', animation: 100 - (raid.pct || 0) <= 25 ? 'ra-hit 1.1s linear infinite' : undefined }}>
               <BossArt kind={boss.kind.key} element={el} size={164} stage={stage} />
             </div>
           </div>
@@ -98,6 +98,8 @@ export const RaidArena = ({ raid, members = [], meId, todayIdx, isThisWeek = tru
         )}
         {/* 단계 표시 */}
         <span className={`absolute right-3 top-3 text-[11px] font-black px-2 py-0.5 rounded-full ${stage >= 3 ? 'text-white' : 'text-neutral-950'}`} style={{ background: stage >= 3 ? '#dc2626' : el.glow, boxShadow: `0 0 12px ${stage >= 3 ? '#ff2d2d' : el.glow}` }}>★ {stage}단계{rageName(stage) ? ` · ${rageName(stage)}` : ''}</span>
+        {/* 체력이 얼마 안 남으면 마무리 공격 알림 + 보스가 비틀거린다 */}
+        {100 - (raid.pct || 0) <= 25 && <span className="absolute left-3 bottom-3 text-[11px] font-black text-white bg-rose-600/90 px-2 py-1 rounded-lg animate-pulse shadow-[0_0_14px_rgba(225,29,72,.7)]">⚠️ HP {Math.ceil(100 - raid.pct)}% · 마무리 공격!</span>}
         {raid.kills > 0 && <div className="absolute left-3 top-3 max-w-[60%] text-[11px] font-black text-yellow-300 leading-snug">💀 {raid.kills}번 쓰러뜨렸지만<br />더 강해져 부활했어요!</div>}
       </div>
 
@@ -110,7 +112,7 @@ export const RaidArena = ({ raid, members = [], meId, todayIdx, isThisWeek = tru
             <button key={d} disabled={future} onClick={() => setDay(i)}
               className={`rounded-xl py-1.5 flex flex-col items-center transition-all ${day === i ? 'bg-white text-neutral-900 shadow-[0_0_12px_rgba(255,255,255,.35)]' : future ? 'opacity-30' : 'bg-white/5 text-white/70 hover:bg-white/10'}`}>
               <span className="text-[10px] font-black">{d}{i === todayIdx && isThisWeek ? '·오늘' : ''}</span>
-              <span className={`text-[9px] font-bold ${day === i ? 'text-emerald-600' : 'text-white/45'}`}>{n ? `⚔️ ${n}명` : '–'}</span>
+              <span className={`text-[9px] font-bold tabular-nums ${day === i ? 'text-emerald-600' : 'text-white/45'}`}>{future ? '예정' : n ? (() => { const t = fightersOf(i).reduce((a, m) => { const lg = (m.week_log || []).find(x => x.dow === i + 1); return a + (lg ? lg.volume : 0); }, 0); return t ? `${t >= 1000 ? `${Math.round(t / 100) / 10}k` : t}` : `⚔️${n}`; })() : '–'}</span>
             </button>
           );
         })}

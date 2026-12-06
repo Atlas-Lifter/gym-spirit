@@ -2,7 +2,7 @@ import React from 'react';
 import { NoticeBanner } from '../../NoticeBanner.jsx';
 import { CheckCircle2, ChevronRight, Dumbbell, History, MoreVertical, Plus, Sparkles, Utensils, Zap } from 'lucide-react';
 import { EmptyArt } from '../../components/EmptyArt.jsx';
-import { dayLabel } from '../../components/RoutineLoader.jsx';
+import { dayLabel } from '../../lib/dates.js';
 import { WEEKLY_GOAL_MIN, cardioStats } from '../../data/cardio.js';
 import { getExName, getExTarget } from '../../data/catalog.js';
 import { formatDate } from '../../lib/dates.js';

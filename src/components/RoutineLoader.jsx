@@ -3,16 +3,12 @@ import { Check, History, Plus, X } from 'lucide-react';
 import { SmartExerciseThumbnail } from './ExerciseVisuals.jsx';
 import { EmptyArt } from './EmptyArt.jsx';
 import { getExId, getExName, getExTarget } from '../data/catalog.js';
-import { formatDate } from '../lib/dates.js';
+import { dayLabel, formatDate } from '../lib/dates.js';
+export { dayLabel };
 import { useApp } from '../appContext.js';
 
 // 이전 기록 불러오기: 날짜(요일)·며칠 전·부위·종목·세트·볼륨을 보고 고른 뒤, 그 날 루틴을 그대로 가져온다
 const DOW = '일월화수목금토';
-export const dayLabel = (date) => {
-  const [y, m, d] = String(date).split('-').map(Number);
-  const dow = new Date(y, m - 1, d).getDay();
-  return { y, m, d, md: `${m}월 ${d}일`, dow: DOW[dow], dowIdx: dow, full: `${m}월 ${d}일 (${DOW[dow]})` };
-};
 const ago = (date) => {
   const [y, m, d] = date.split('-').map(Number);
   const t = new Date(); t.setHours(0, 0, 0, 0);

@@ -2,8 +2,7 @@ import React, { useMemo } from 'react';
 import { X } from 'lucide-react';
 import { CoachChat } from './CoachChat.jsx';
 import { EXERCISE_OPTIONS } from '../data/catalog.js';
-import { EXERCISE_GUIDES } from '../exerciseGuides.js';
-import { EXERCISE_TIPS } from '../data/exerciseTips.js';
+import { useGuides } from '../lib/guides.js';
 import { useApp } from '../appContext.js';
 
 // 종목 설명서·자세 체크에서 바로 띄우는 AI 코치 (어느 화면에서나 위에 뜬다)
@@ -14,6 +13,8 @@ export function CoachPopup() {
     saveCoachRoutine, setCoachPopup, setGuideExerciseId, startCoachRoutine,
   } = useApp();
   const ex = EXERCISE_OPTIONS.find(e => e.id === coachPopup?.exerciseId);
+  const guides = useGuides(!!coachPopup);
+  const EXERCISE_GUIDES = guides?.G || {}, EXERCISE_TIPS = guides?.T || {};
 
   // 이 종목 이야기의 바탕: 설명서 요약·주의·요령 + 내 기록·다음 무게
   const topic = useMemo(() => {
@@ -34,7 +35,7 @@ export function CoachPopup() {
       context,
       quick: [`${ex.name} 자세에서 제일 중요한 포인트는요?`, '다음 세트 무게는 얼마로 할까요?', '하다가 어깨·허리가 불편하면 어떻게 바꿔요?', '이 종목 대신 할 만한 운동은요?'],
     };
-  }, [ex?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ex?.id, guides]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!coachPopup || !topic) return null;
   const close = () => setCoachPopup(null);

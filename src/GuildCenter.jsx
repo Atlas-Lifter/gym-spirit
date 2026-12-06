@@ -230,7 +230,7 @@ const MemberSheet = ({ member, myRole, meId, coachCount, busy, onAction, onClose
   );
 };
 
-export const GuildCenter = ({ api, data, loading, reload, meId, meHidden = false, myGuildRank, onToast, Avatar3, onClaimXp, claimedKeys = [] }) => {
+export const GuildCenter = ({ api, data, loading, reload, meId, meHidden = false, myGuildRank, onToast, Avatar3, onClaimXp, claimedKeys = [], onGoWorkout }) => {
   const [tab, setTab] = useState('home');
   const [busy, setBusy] = useState(null);
   const [formMode, setFormMode] = useState(null); // 'create' | 'edit'
@@ -395,6 +395,12 @@ export const GuildCenter = ({ api, data, loading, reload, meId, meHidden = false
   const cheersLeft = Math.max(0, CHEER_DAILY - (data.my_cheers_today || 0));
   // 레이드 개인 보상: 이번 주 예상치와 지난주 정산 (guilds_v3.sql 이후 정확한 '내 피해'를 쓴다)
   const myDamageNow = me ? (me.guild_volume ?? me.volume ?? 0) : 0;
+  // 내 기여: 이번 주 내 피해 · 길드원 중 순위 · 비율, 오늘 공격했는지
+  const dmgOfM = (m) => m.guild_volume ?? m.volume ?? 0;
+  const myRankDmg = me ? 1 + members.filter(m => dmgOfM(m) > myDamageNow).length : null;
+  const myShare = raid.dmg > 0 ? Math.round((myDamageNow / raid.dmg) * 100) : 0;
+  const myTodayLog = me ? (me.week_log || []).find(x => x.dow === todayIdx + 1) : null;
+  const attackedToday = !!me && (me.week_days || []).includes(todayIdx + 1);
   const rewardNow = raidPersonalReward({ kills: raid.kills, myDamage: myDamageNow, mvp: data.mvp && me && data.mvp.nickname === me.nickname });
   const lw = data.last_week || {};
   const lwHasData = lw.my_volume !== undefined && !!lw.week_start;
@@ -525,14 +531,30 @@ export const GuildCenter = ({ api, data, loading, reload, meId, meHidden = false
             <div className="relative text-xl font-black mt-1">{raid.boss.name} <span className="text-sm" style={{ color: raid.boss.element.glow }}>· {raid.stage}단계</span></div>
             <div className="relative text-[11px] font-bold text-white/55">{raid.boss.line}</div>
             <RaidArena raid={raid} members={members} meId={meId} todayIdx={todayIdx} />
+            {/* 남은 HP: 한 가지 숫자로 */}
             <div className="relative mt-3">
-              <div className="flex justify-between text-[10px] font-bold text-white/60 mb-1">
-                <span>{raid.stage}단계 HP {num(raid.left)} / {num(raid.hp)}</span>
-                <span>{Math.ceil(100 - raid.pct)}% 남음</span>
+              <div className="flex items-end justify-between mb-1.5">
+                <span className="text-[11px] font-black text-white/60">{raid.stage}단계 남은 HP</span>
+                <span className="text-lg font-black tabular-nums leading-none">{num(raid.left)}<span className="text-[11px] text-white/45"> / {num(raid.hp)}</span></span>
               </div>
-              <div className="h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-700" style={{ width: `${100 - raid.pct}%` }} /></div>
-              <p className="text-[11px] font-bold text-white/50 mt-2">길드원 이번 주 볼륨 합계가 그대로 피해가 돼요{skillLv(g.skills, 'rack') ? ` (파워랙 +${skillLv(g.skills, 'rack') * 10}%)` : ''} · 누적 피해 {num(raid.dmg)} · 쓰러뜨리면 HP +50%로 부활해요</p>
+              <div className="h-3.5 rounded-full bg-white/10 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-700" style={{ width: `${100 - raid.pct}%` }} /></div>
+              <p className="text-[11px] font-bold text-white/55 mt-2">길드 누적 피해 <span className="text-white">{num(raid.dmg)}</span> · 길드원 이번 주 볼륨이 그대로 피해{skillLv(g.skills, 'rack') ? ` (파워랙 +${skillLv(g.skills, 'rack') * 10}%)` : ''} · 쓰러뜨리면 HP +50%로 부활</p>
             </div>
+            {/* 내 기여 */}
+            {me && (
+              <div className="relative mt-3 grid grid-cols-3 gap-1.5">
+                {[['내 피해', `${num(myDamageNow)}`], ['길드 내 순위', myDamageNow > 0 ? `${myRankDmg}위 / ${members.length}` : '-'], ['내 비중', myDamageNow > 0 ? `${myShare}%` : '-']].map(([k, v]) => (
+                  <div key={k} className="rounded-xl bg-white/[0.07] border border-white/10 py-2 text-center">
+                    <div className="text-[10px] font-black text-white/50">{k}</div>
+                    <div className="text-sm font-black tabular-nums mt-0.5">{v}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* 오늘 공격하기 */}
+            {me && (attackedToday
+              ? <div className="relative mt-3 py-3 rounded-xl bg-emerald-400/15 border border-emerald-400/40 text-center text-sm font-black text-emerald-300">✅ 오늘 공격 완료{myTodayLog ? ` · ${num(myTodayLog.volume)}kg 피해` : ''}</div>
+              : onGoWorkout && <button onClick={onGoWorkout} className="relative mt-3 w-full py-3.5 rounded-xl text-neutral-950 text-sm font-black active:scale-[0.98] transition-transform" style={{ background: raid.boss.element.glow, boxShadow: `0 0 22px ${raid.boss.element.glow}99` }}>⚔️ 오늘 운동하고 보스 공격하기</button>)}
             {/* 이번 주 예상 개인 보상 */}
             <div className="relative mt-3 rounded-2xl bg-white/[0.06] border border-white/10 p-3">
               <div className="flex items-center justify-between">
@@ -542,6 +564,7 @@ export const GuildCenter = ({ api, data, loading, reload, meId, meHidden = false
               {rewardNow.total ? (
                 <div className="flex flex-wrap gap-1 mt-1.5">{rewardNow.items.map(it => <span key={it.label} className="text-[10px] font-bold text-white/60 bg-white/5 px-1.5 py-0.5 rounded">{it.label} +{it.xp}</span>)}</div>
               ) : <div className="text-[10px] font-bold text-white/45 mt-1">이번 주에 운동을 저장하면 보스에게 피해를 주고 보상이 쌓여요</div>}
+              <div className="text-[11px] font-black text-yellow-200/90 mt-1.5">⬆ 길드가 {num(raid.left)}kg 더 들면 {raid.stage + 1}단계 · 단계가 오를수록 보상이 커져요</div>
               <div className="text-[10px] font-bold text-white/40 mt-1.5">월요일 0시에 이번 주가 끝나면 단계·내 피해에 따라 프로필 경험치로 정산돼요</div>
             </div>
             {raid.defeated && (claims.includes('raid')
@@ -581,7 +604,7 @@ export const GuildCenter = ({ api, data, loading, reload, meId, meHidden = false
 
           {/* 출석부 */}
           <div className="bg-white rounded-[28px] border border-neutral-100 p-4">
-            <div className="flex items-end justify-between mb-3"><div className="text-sm font-black text-neutral-900">📅 이번 주 출석부</div><div className="text-[10px] font-bold text-neutral-400">운동을 저장하면 체크돼요</div></div>
+            <div className="flex items-end justify-between mb-3"><div className="text-sm font-black text-neutral-900">📅 이번 주 출석부</div><div className="flex items-center gap-2 text-[10px] font-bold text-neutral-400"><span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-500 inline-block" />운동함</span><span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-50 ring-1 ring-emerald-200 inline-block" />오늘</span></div></div>
             <div className="grid grid-cols-[1fr_repeat(7,22px)] gap-x-1.5 gap-y-2 items-center">
               <span />
               {DAY_NAMES.map((d, i) => <span key={d} className={`text-center text-[10px] font-black ${i === todayIdx ? 'text-emerald-600' : 'text-neutral-400'}`}>{d}</span>)}

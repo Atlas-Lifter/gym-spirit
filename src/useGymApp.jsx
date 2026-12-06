@@ -1972,7 +1972,6 @@ export function useGymApp() {
     removeFriendship,
     inviteFriends,
     renderAccessoryCategory,
-    buildPublicProfile,
     rankingUser,
     guildApiImpl,
     reloadGuild,

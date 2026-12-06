@@ -4,21 +4,15 @@ import { BarChart2, Bell, Calculator, CalendarDays, Camera, ChevronLeft, Chevron
 import { SmartExerciseThumbnail } from '../components/ExerciseVisuals.jsx';
 import { MUSCLE_SUBGROUPS } from '../data/anatomy.js';
 import { EXERCISE_OPTIONS, PROGRAMS, getExId, getExName, getExTarget } from '../data/catalog.js';
-import { EXERCISE_GUIDES } from '../exerciseGuides.js';
+import { guidesNow, loadGuides, useGuides } from '../lib/guides.js';
 import { calculate1RM, formatDate } from '../lib/dates.js';
 import { FullBodyAvatar } from '../realAvatar.jsx';
 import { GlobalOverlays } from './GlobalOverlays.jsx';
-import { CalendarPopup } from './CalendarPopup.jsx';
-import { AnalysisTab } from './tabs/AnalysisTab.jsx';
 import { HomeTab } from './tabs/HomeTab.jsx';
 import { WeekRings } from './tabs/WeekRings.jsx';
-import { ProfileTab } from './tabs/ProfileTab.jsx';
-import { ProgramTab } from './tabs/ProgramTab.jsx';
-import { RankingScreen } from './tabs/RankingScreen.jsx';
 import { WeekStrip } from './tabs/WeekStrip.jsx';
-import { AvatarStudio } from '../components/AvatarStudio.jsx';
-import { RoutineLoader } from '../components/RoutineLoader.jsx';
 import { useApp } from '../appContext.js';
+import { L } from '../lib/lazyScreens.js';
 
 
 // AI 코치는 열 때 따로 불러온다 (첫 화면을 가볍게)
@@ -107,6 +101,7 @@ export function MainScreen() {
     updateProfile,
     appNotice,
   } = useApp();
+  useGuides(isAiCoachOpen); // AI 코치가 설명서 유무를 볼 수 있게 미리 받는다
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 pb-[80px] flex flex-col relative overflow-hidden">
       <GlobalOverlays />
@@ -189,16 +184,16 @@ export function MainScreen() {
           <HomeTab />
         )}
 
-        {activeTab === 'analysis' && <AnalysisTab />}
+        {activeTab === 'analysis' && <Suspense fallback={<div className="py-24 flex justify-center"><div className="w-7 h-7 rounded-full border-2 border-neutral-200 border-t-emerald-500 animate-spin" /></div>}><L.AnalysisTab /></Suspense>}
 
         {activeTab === 'program' && (
-          <ProgramTab />
+          <Suspense fallback={<div className="py-24 flex justify-center"><div className="w-7 h-7 rounded-full border-2 border-neutral-200 border-t-emerald-500 animate-spin" /></div>}><L.ProgramTab /></Suspense>
         )}
 
-        {activeTab === 'ranking' && <RankingScreen />}
+        {activeTab === 'ranking' && <Suspense fallback={<div className="py-24 flex justify-center"><div className="w-7 h-7 rounded-full border-2 border-neutral-200 border-t-emerald-500 animate-spin" /></div>}><L.RankingScreen /></Suspense>}
 
         {activeTab === 'profile' && (
-          <ProfileTab />
+          <Suspense fallback={<div className="py-24 flex justify-center"><div className="w-7 h-7 rounded-full border-2 border-neutral-200 border-t-emerald-500 animate-spin" /></div>}><L.ProfileTab /></Suspense>
         )}
       </div>
 
@@ -253,14 +248,14 @@ export function MainScreen() {
         );
       })()}
 
-      {isRoutineLoaderOpen && <RoutineLoader />}
+      {isRoutineLoaderOpen && <Suspense fallback={null}><L.RoutineLoader /></Suspense>}
 
       {isAvatarStudioOpen && (
-        <AvatarStudio profile={currentUser?.profile || {}} bodyStats={currentUser?.bodyStats} pose={avatarPose}
-          onChange={updateProfile} onClose={() => setIsAvatarStudioOpen(false)} onSaved={() => showToast('아바타를 저장했어요!')} />
+        <Suspense fallback={null}><L.AvatarStudio profile={currentUser?.profile || {}} bodyStats={currentUser?.bodyStats} pose={avatarPose}
+          onChange={updateProfile} onClose={() => setIsAvatarStudioOpen(false)} onSaved={() => showToast('아바타를 저장했어요!')} /></Suspense>
       )}
 
-      {isFullCalendarOpen && <CalendarPopup />}
+      {isFullCalendarOpen && <Suspense fallback={null}><L.CalendarPopup /></Suspense>}
 
       {selectedProgramModal && (
         <div className="fixed inset-0 bg-black/70 z-[70] flex flex-col justify-end animate-fade-in" onClick={() => setSelectedProgramModal(null)}>
@@ -413,7 +408,7 @@ export function MainScreen() {
                 <div key={key} className="bg-neutral-950 p-4 rounded-2xl border border-neutral-800 flex justify-between items-center">
                   <span className={`font-black ${color} text-sm`}>{label}</span>
                   <div className="flex items-center gap-1">
-                    <input type="number" inputMode="decimal" placeholder="0" value={manualRmInputs[key]} onFocus={e => e.target.select()} onChange={e=>setManualRmInputs({...manualRmInputs, [key]: e.target.value})} className="w-20 text-right font-black text-xl bg-transparent border-b border-neutral-700 focus:border-[#4768ff] outline-none transition-colors" placeholder="-"/>
+                    <input type="number" inputMode="decimal" value={manualRmInputs[key]} onFocus={e => e.target.select()} onChange={e=>setManualRmInputs({...manualRmInputs, [key]: e.target.value})} className="w-20 text-right font-black text-xl bg-transparent border-b border-neutral-700 focus:border-[#4768ff] outline-none transition-colors" placeholder="-"/>
                     <span className="text-neutral-500 font-bold text-sm">kg</span>
                   </div>
                 </div>
@@ -496,11 +491,11 @@ export function MainScreen() {
           programs={PROGRAMS}
           exercises={EXERCISE_OPTIONS}
           onOpenProgram={(id) => { const prog = PROGRAMS.find(p => p.id === id); if (prog) { setIsAiCoachOpen(false); setSelectedProgramModal(prog); } }}
-          onOpenGuide={(id) => { if (EXERCISE_GUIDES[id]) setGuideExerciseId(id); }}
+          onOpenGuide={(id) => { loadGuides().then(({ G }) => { if (G[id]) setGuideExerciseId(id); }); }}
           onApplyMealPlan={applyMealPlan}
           getCoachContext={getCoachContext}
           canChat={!!cloudUser}
-          hasGuide={(id) => !!EXERCISE_GUIDES[id]}
+          hasGuide={(id) => !!guidesNow()?.G[id]}
           onStartRoutine={startCoachRoutine}
           coachRoutine={activeUser?.coachRoutine}
           onSaveRoutine={saveCoachRoutine}

@@ -1,13 +1,13 @@
 import React, { lazy, Suspense, useRef } from 'react';
 import { AlertTriangle, Bell, Camera, CheckCircle2, Dumbbell, Lightbulb, MessageSquare, Video, X, Zap } from 'lucide-react';
 import * as cloud from '../cloud.js';
-import { EXERCISE_TIPS } from '../data/exerciseTips.js';
 import { ExercisePhotoPair, SmartExerciseThumbnail } from '../components/ExerciseVisuals.jsx';
 import { WorkoutCardActions } from '../components/WorkoutCardActions.jsx';
 import { MUSCLE_LABELS, getExerciseMuscles } from '../data/anatomy.js';
 import { EXERCISE_OPTIONS, getExName } from '../data/catalog.js';
-import { EXERCISE_GUIDES } from '../exerciseGuides.js';
-import { FriendCenter } from '../FriendCenter.jsx';
+import { useGuides } from '../lib/guides.js';
+// 친구 창(랭킹·길드 코드를 함께 끌고 온다)은 처음 열 때 받는다
+const FriendCenter = lazy(() => import('../FriendCenter.jsx').then(m => ({ default: m.FriendCenter })));
 import { PATTERNS } from '../movementPatterns.jsx';
 import { PoseFigure } from '../poseFigure.jsx';
 import { InstallSheet } from '../pwa.jsx';
@@ -103,6 +103,8 @@ export function GlobalOverlays() {
     currentUser,
     devMock,
   } = useApp();
+  // 설명서 데이터는 설명서를 열 때 받는다
+  const guides = useGuides(!!guideExerciseId);
   const cardAvatarRef = useRef(null);
   return (
     <>
@@ -149,8 +151,13 @@ export function GlobalOverlays() {
       {guideExerciseId && (() => {
         const ex = EXERCISE_OPTIONS.find(e => e.id === guideExerciseId);
         // 그림 설명서가 없는 종목(사진으로 추가한 종목)은 사진 + 짧은 설명으로 보여준다
-        const drawn = EXERCISE_GUIDES[guideExerciseId];
-        const tip = EXERCISE_TIPS[guideExerciseId];
+        if (!guides) return (
+          <div className="fixed inset-0 bg-black/70 z-[96] flex items-center justify-center" onClick={() => setGuideExerciseId(null)}>
+            <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-emerald-400 animate-spin" />
+          </div>
+        );
+        const drawn = guides.G[guideExerciseId];
+        const tip = guides.T[guideExerciseId];
         const guide = drawn || (tip && { sum: tip.sum, warn: tip.warn, steps: [] });
         if (!ex || !guide) return null;
         const muscles = getExerciseMuscles(ex);
@@ -237,10 +244,10 @@ export function GlobalOverlays() {
           </div>
         );
       })()}
-        <FriendCenter open={isFriendSearchModalOpen} onClose={() => setIsFriendSearchModalOpen(false)} isCloud={!!cloudUser} onLogin={goToSignup}
+        {isFriendSearchModalOpen && <Suspense fallback={null}><FriendCenter open={isFriendSearchModalOpen} onClose={() => setIsFriendSearchModalOpen(false)} isCloud={!!cloudUser} onLogin={goToSignup}
           friends={friendState.friends} sent={friendState.sent} incoming={friendState.incoming} profilesById={profilesById}
           onSearch={async (q) => (await cloud.searchProfiles(q, cloudUser?.id)).map(p => cloud.toRankUser(p))}
-          onRequest={sendFriendRequest} onAccept={acceptFriend} onDecline={declineFriend} onRemove={removeFriendship} onInvite={inviteFriends} Avatar3={FullBodyAvatar} />
+          onRequest={sendFriendRequest} onAccept={acceptFriend} onDecline={declineFriend} onRemove={removeFriendship} onInvite={inviteFriends} Avatar3={FullBodyAvatar} /></Suspense>}
         {alarmRinging && (
           <button onClick={stopAlarm} className="fixed left-1/2 -translate-x-1/2 bottom-36 z-[95] px-5 py-3 rounded-full bg-rose-500 text-white font-black text-sm shadow-[0_10px_30px_rgba(244,63,94,0.5)] flex items-center gap-2 animate-bounce">
             <Bell className="w-4 h-4" /> 알람 끄기
