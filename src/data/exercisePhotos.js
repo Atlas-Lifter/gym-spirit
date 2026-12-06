@@ -1,3 +1,4 @@
+import { GX } from './gxPhotos.js';
 // 종목별 실제 운동 사진 (시작·끝 두 장). 출처: free-exercise-db (github.com/yuhonas/free-exercise-db, 퍼블릭 도메인 Unlicense)
 // 사진 파일: public/exercises/<이름>-0.jpg(시작 자세), -1.jpg(끝 자세). 사진이 없는 종목은 기존 동작 그림을 쓴다
 const PHOTO = {
@@ -307,4 +308,4 @@ const PHOTO = {
   cd_boxing: 'GS_Boxing', cd_sports: 'GS_Ball_Sports', cd_battle: 'GS_Battle_Rope',
   dragon_flag: 'GS_Dragon_Flag', pullover_mac: 'GS_Pullover_Machine', cable_y: 'GS_Cable_Y_Raise', machine_lr: 'GS_Machine_Lateral_Raise',
 };
-export const exercisePhotos = (id) => (PHOTO[id] ? [`/exercises/${PHOTO[id]}-0.jpg`, `/exercises/${PHOTO[id]}-1.jpg`] : null);
+export const exercisePhotos = (id) => (GX.has(id) ? [`/exercises/GX_${id}-0.jpg`, `/exercises/GX_${id}-1.jpg`] : PHOTO[id] ? [`/exercises/${PHOTO[id]}-0.jpg`, `/exercises/${PHOTO[id]}-1.jpg`] : null);

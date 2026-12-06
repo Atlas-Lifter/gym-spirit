@@ -156,6 +156,7 @@ export function GlobalOverlays() {
             <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-emerald-400 animate-spin" />
           </div>
         );
+        const v2 = guides.V?.[guideExerciseId]; // 단계 사진이 있는 자세한 설명서
         const drawn = guides.G[guideExerciseId];
         const tip = guides.T[guideExerciseId];
         const guide = drawn || (tip && { sum: tip.sum, warn: tip.warn, steps: [] });
@@ -180,6 +181,68 @@ export function GlobalOverlays() {
                 <button onClick={() => setFormCheck({ exerciseId: ex.id })} className="flex-1 py-2.5 rounded-xl bg-neutral-900 text-white text-[13px] font-black flex items-center justify-center gap-1.5 active:scale-95 transition-transform shadow-sm"><Video className="w-4 h-4"/>실시간 자세 체크</button>
               </div>
 
+              {v2 ? (
+              <div className="flex-1 overflow-y-auto bg-neutral-50 px-5 py-5 space-y-5">
+                <p className="text-sm font-bold text-neutral-700 leading-relaxed">{v2.sum}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(v2.muscles?.main || []).map(m => <span key={`m-${m}`} className="text-[11px] font-black text-white bg-[#e5484d] px-2 py-1 rounded-lg">{m}</span>)}
+                  {(v2.muscles?.sub || []).map(m => <span key={`s-${m}`} className="text-[11px] font-black text-[#c2373b] bg-[#fde3e1] px-2 py-1 rounded-lg">{m}</span>)}
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-neutral-900 mb-3">단계별 자세</h3>
+                  <ol className="space-y-4">
+                    {v2.steps.map((st, i) => (
+                      <li key={i} className="bg-white rounded-2xl border border-neutral-100 shadow-sm overflow-hidden">
+                        <div className="relative aspect-[3/2] bg-neutral-200">
+                          <img src={`/guides/${ex.id}-${i + 1}.jpg`} alt={st.title} loading="lazy" className="w-full h-full object-cover" />
+                          <span className="absolute top-2.5 left-2.5 text-[12px] font-black text-white bg-neutral-900/85 px-2.5 py-1 rounded-lg">{i + 1} / {v2.steps.length}</span>
+                        </div>
+                        <div className="p-4">
+                          <h4 className="font-black text-neutral-900 mb-1">{st.title}</h4>
+                          <p className="text-sm font-medium text-neutral-600 leading-relaxed">{st.desc}</p>
+                          {st.cues?.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-2.5">
+                              {st.cues.map((c, j) => <span key={j} className="text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-1 rounded-lg">✓ {c}</span>)}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                {v2.breath && (
+                  <div className="bg-sky-50 border border-sky-100 rounded-2xl p-4">
+                    <h3 className="text-sm font-black text-sky-700 mb-1">🫁 호흡</h3>
+                    <p className="text-sm font-medium text-neutral-700 leading-relaxed">{v2.breath}</p>
+                  </div>
+                )}
+                {v2.mistakes?.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-black text-neutral-900 mb-2">자주 하는 실수</h3>
+                    <div className="space-y-2">
+                      {v2.mistakes.map((m, i) => (
+                        <div key={i} className="bg-white rounded-2xl border border-neutral-100 p-3.5">
+                          <p className="text-[13px] font-black text-rose-600">❌ {m.bad}</p>
+                          <p className="text-[13px] font-bold text-emerald-700 mt-1">✅ {m.fix}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {v2.tips?.length > 0 && (
+                  <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4">
+                    <h3 className="text-sm font-black text-[#3550d6] mb-2 flex items-center gap-1.5"><Lightbulb className="w-4 h-4"/> 잘하는 요령</h3>
+                    <ul className="space-y-1.5">{v2.tips.map((t, i) => <li key={i} className="text-sm font-medium text-neutral-700 leading-relaxed">• {t}</li>)}</ul>
+                  </div>
+                )}
+                {v2.warn && (
+                  <div className="bg-rose-50 border border-rose-100 rounded-2xl p-4">
+                    <h3 className="text-sm font-black text-rose-600 mb-1.5 flex items-center gap-1.5"><AlertTriangle className="w-4 h-4"/> 주의</h3>
+                    <p className="text-sm font-medium text-neutral-700 leading-relaxed">{v2.warn}</p>
+                  </div>
+                )}
+              </div>
+              ) : (
               <div className="flex-1 overflow-y-auto bg-neutral-50 px-5 py-5 space-y-5">
                 <ExercisePhotoPair exerciseId={ex.id} />
                 <p className="text-sm font-bold text-neutral-600 leading-relaxed">{guide.sum}</p>
@@ -233,6 +296,7 @@ export function GlobalOverlays() {
                 )}
                 <p className="text-[11px] font-bold text-neutral-400 text-center pb-2">빨간색은 주로 쓰는 근육, 연한 빨간색은 함께 쓰는 근육입니다.{drawn ? ' 파란 화살표는 움직이는 방향입니다.' : ''}</p>
               </div>
+              )}
 
               <div className="p-4 bg-white border-t border-neutral-100 flex gap-2">
                 <button onClick={() => setGuideExerciseId(null)} className="flex-1 py-3.5 bg-neutral-100 text-neutral-600 font-black rounded-xl hover:bg-neutral-200 transition-colors active:scale-95">닫기</button>
