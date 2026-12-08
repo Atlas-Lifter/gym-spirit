@@ -1,8 +1,8 @@
 // GYM SPIRIT 서비스 워커: 홈 화면 앱 설치와 오프라인 대비
 // 항상 인터넷에서 최신 화면을 먼저 받고(배포가 바로 반영되도록), 인터넷이 끊겼을 때만 저장해 둔 화면을 보여준다.
 // Supabase 같은 다른 주소 요청과 GET 이 아닌 요청은 건드리지 않는다.
-const CACHE = 'gymspirit-v3';
-const SHELL = ['/', '/index.html', '/app.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.svg'];
+const CACHE = 'gymspirit-v4';
+const SHELL = ['/', '/index.html', '/app.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));

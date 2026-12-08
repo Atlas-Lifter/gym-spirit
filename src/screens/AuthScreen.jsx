@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Dumbbell, Info } from 'lucide-react';
+import { CheckCircle2, Info } from 'lucide-react';
 import { GlobalOverlays } from './GlobalOverlays.jsx';
 import { useApp } from '../appContext.js';
 
@@ -34,7 +34,7 @@ export function AuthScreen() {
       <div className="bg-neutral-900 p-8 rounded-[32px] w-full max-w-sm border border-neutral-800 shadow-2xl relative animate-scale-up z-10">
         <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-400 to-blue-500 rounded-t-[32px]"></div>
         <div className="text-center mb-8 mt-4">
-           <div className="w-16 h-16 bg-neutral-950 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-neutral-800 shadow-inner"><Dumbbell className="w-8 h-8 text-emerald-400" /></div>
+           <img src="/icon-192.png" alt="" width="64" height="64" className="w-16 h-16 rounded-2xl mx-auto mb-4 shadow-[0_0_28px_rgba(52,211,153,.35)]" />
            <h1 className="text-3xl font-black text-white tracking-tight">GYM <span className="text-emerald-400">SPIRIT</span></h1>
            <p className="text-neutral-500 font-bold mt-2 text-sm">가장 완벽한 운동 일지</p>
         </div>
