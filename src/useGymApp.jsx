@@ -301,10 +301,17 @@ export function useGymApp() {
       </>
     )
     : <LegendCover id={id} className="absolute inset-0 w-full h-full" />);
-  const showToast = (msg) => {
+  // 알림 한 줄. undo 를 주면 '되돌리기' 버튼이 붙고 조금 더 오래(5초) 떠 있는다
+  const toastTimer = useRef(null);
+  const [toastUndo, setToastUndo] = useState(null);
+  const hideToast = () => { clearTimeout(toastTimer.current); setToastMessage(null); setToastUndo(null); };
+  const showToast = (msg, undo) => {
+    clearTimeout(toastTimer.current);
     setToastMessage(String(msg));
-    setTimeout(() => setToastMessage(null), 3000);
+    setToastUndo(typeof undo === 'function' ? () => undo : null);
+    toastTimer.current = setTimeout(hideToast, undo ? 5000 : 3000);
   };
+  const runToastUndo = () => { const f = toastUndo; hideToast(); f?.(); };
   const activeUser = currentUser;
   // 휴식 알람 설정 (예전 회원은 기본값으로 시작)
   const timerSettings = { ...DEFAULT_TIMER_SETTINGS, ...(activeUser?.timerSettings || {}) };
@@ -739,10 +746,16 @@ export function useGymApp() {
     setSubstituteModalEx(null);
     showToast(`종목이 성공적으로 변경되었습니다.`);
   };
+  // 종목·세트 삭제는 바로 지우되, 알림의 '되돌리기'로 원래 자리에 다시 넣을 수 있다 (그 사이 바뀐 다른 기록은 그대로 둔다)
   const removeExercise = (exerciseId) => {
+    const at = session.findIndex(s => s.id === String(exerciseId));
+    const gone = session[at];
     setSession(session.filter(s => s.id !== String(exerciseId)));
     setExerciseOptionsModal(null);
-    showToast("루틴에서 종목이 삭제되었습니다.");
+    if (!gone) return;
+    showToast(`${getExName(gone) || '종목'} 삭제했어요`, () => setSession(prev => (
+      prev.some(e => e.id === gone.id) ? prev : [...prev.slice(0, at), gone, ...prev.slice(at)]
+    )));
   };
   const addSet = (exerciseId) => {
     setSession(session.map(ex => {
@@ -779,10 +792,17 @@ export function useGymApp() {
     setSession(session.map(ex => (ex.id !== exerciseId ? ex : { ...ex, sets: ex.sets.map(st => (st.id !== setId ? st : { ...st, type, ...(st.rpeAuto ? { rpe: '', rpeAuto: false } : {}) })) })));
   };
   const removeSet = (exerciseId, setId) => {
+    const ex0 = session.find(ex => ex.id === exerciseId);
+    const at = ex0 ? ex0.sets.findIndex(s => s.id === setId) : -1;
+    const gone = at >= 0 ? ex0.sets[at] : null;
     setSession(session.map(ex => {
       if (ex.id === exerciseId) return { ...ex, sets: ex.sets.filter(s => s.id !== setId) };
       return ex;
     }));
+    if (!gone) return;
+    showToast(`${getExName(ex0) || ''} ${at + 1}세트 삭제했어요`.trim(), () => setSession(prev => prev.map(ex => (
+      ex.id !== exerciseId || ex.sets.some(s => s.id === gone.id) ? ex : { ...ex, sets: [...ex.sets.slice(0, at), gone, ...ex.sets.slice(at)] }
+    ))));
   };
   const cycleSetType = (exerciseId, setId) => {
     const types = ['W', '-', 'D'];
@@ -1717,6 +1737,9 @@ export function useGymApp() {
     avatarPose,
     setAvatarPose,
     toastMessage,
+    toastUndo,
+    runToastUndo,
+    hideToast,
     setToastMessage,
     isBodyStatsModalOpen,
     setIsBodyStatsModalOpen,

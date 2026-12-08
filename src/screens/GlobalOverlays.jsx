@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useRef } from 'react';
-import { AlertTriangle, Bell, Camera, CheckCircle2, Dumbbell, Lightbulb, MessageSquare, Video, X, Zap } from 'lucide-react';
+import { AlertTriangle, Bell, Camera, CheckCircle2, Dumbbell, Lightbulb, MessageSquare, RotateCcw, Trash2, Video, X, Zap } from 'lucide-react';
 import * as cloud from '../cloud.js';
 import { ExercisePhotoPair, SmartExerciseThumbnail } from '../components/ExerciseVisuals.jsx';
 import { WorkoutCardActions } from '../components/WorkoutCardActions.jsx';
@@ -86,6 +86,8 @@ export function GlobalOverlays() {
     timeLeft,
     timerSettings,
     toastMessage,
+    toastUndo,
+    runToastUndo,
     updateTimerSettings,
     workoutDurationSec,
     workoutMinimized,
@@ -442,7 +444,11 @@ export function GlobalOverlays() {
         {toastMessage && (
           // 화면 아래(메뉴 바로 위)에 작게: 위쪽 날짜·목표 정보를 가리지 않게
           <div role="status" aria-live="polite" className="fixed left-0 right-0 z-[100] flex justify-center px-4 pointer-events-none animate-fade-in" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
-            <div className="max-w-sm bg-neutral-900/95 backdrop-blur text-white font-bold px-4 py-3 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.35)] flex items-center gap-2 text-[13px] leading-snug border border-white/10"><CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0"/> <span>{toastMessage}</span></div>
+            <div className={`max-w-sm bg-neutral-900/95 backdrop-blur text-white font-bold rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.35)] flex items-center gap-2 text-[13px] leading-snug border border-white/10 ${toastUndo ? 'pl-4 pr-1.5 py-1.5 pointer-events-auto' : 'px-4 py-3'}`}>
+              {toastUndo ? <Trash2 className="w-4 h-4 text-rose-300 flex-shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0"/>} <span className="min-w-0">{toastMessage}</span>
+              {/* 지운 것을 원래 자리로 (5초 동안) */}
+              {toastUndo && <button onClick={runToastUndo} className="ml-1 flex-shrink-0 px-3.5 py-2.5 rounded-xl bg-amber-300 text-black font-black text-[13px] active:scale-95 flex items-center gap-1"><RotateCcw className="w-3.5 h-3.5 stroke-[3]" />되돌리기</button>}
+            </div>
           </div>
         )}
 
