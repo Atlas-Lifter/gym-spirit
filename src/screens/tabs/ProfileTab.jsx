@@ -62,7 +62,7 @@ export function ProfileTab() {
               ) : (
                 <h2 className="text-2xl font-black text-neutral-900 flex items-center justify-center gap-2">{String(activeUser?.profile?.nickname || '짐스피릿 유저')}
                   <button onClick={() => setEditingNick(String(activeUser?.profile?.nickname || ''))} aria-label="닉네임 수정" className="p-1 rounded-lg text-neutral-300 hover:text-[#4768ff] hover:bg-neutral-100 transition-colors"><Edit3 className="w-4 h-4" /></button>
-                  <div className="bg-[#e8edff] text-[#4768ff] text-[10px] font-black px-2 py-0.5 rounded-md">{getUserLevel()}</div>{adminMode && <GmBadge />}</h2>
+                  <div className="bg-[#e8edff] text-[#4768ff] text-[10px] font-black pl-1 pr-2 py-0.5 rounded-md flex items-center gap-1">{(() => { const g = ['입문', '초급', '중급', '상급', '고수'].indexOf(getUserLevel()); return g >= 0 && <img src={`/badges/grade-${g}.webp`} alt="" aria-hidden="true" className="w-5 h-5 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />; })()}{getUserLevel()}</div>{adminMode && <GmBadge />}</h2>
               )}
               {!cloudUser && <button onClick={goToSignup} className="mt-2 text-[11px] font-black text-[#4768ff] bg-[#eef2ff] px-3 py-1.5 rounded-lg">게스트 모드 · 회원가입하면 기록이 안전하게 저장돼요</button>}
               <p className="text-sm font-bold text-neutral-500 mt-1 flex items-center justify-center gap-1.5"><Activity className="w-4 h-4 text-emerald-500"/> 3대 운동 <span className="text-neutral-900 text-base font-black">{getTotalLift3()}kg</span></p>

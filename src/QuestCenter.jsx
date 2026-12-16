@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Trophy, Check, Gift, ChevronDown, Lock, Flame, Sparkles } from 'lucide-react';
-import { summarize, dailyQuests, weeklyQuests, achievements, levelInfo, timeLeft, TIER_STYLE, TIER_XP, dateKey, MAX_LEVEL, AWAKEN_NAME, AWAKEN_STYLE, TITLE_STAGES, xpForLevel, DILIGENT_XP_PER_DAY } from './questSystem.js';
+import { summarize, dailyQuests, weeklyQuests, achievements, levelInfo, timeLeft, TIER_STYLE, TIER_XP, dateKey, MAX_LEVEL, AWAKEN_NAME, AWAKEN_STYLE, TITLE_STAGES, xpForLevel, DILIGENT_XP_PER_DAY, titleImg, titleIndex, achImg } from './questSystem.js';
 
 const WEEK = ['월', '화', '수', '목', '금', '토', '일'];
 
 // 단계별 메달 (브론즈 → 다이아몬드)
-const Medal = ({ tier, icon, locked, size = 44 }) => {
+const Medal = ({ tier, icon, img, locked, size = 44 }) => {
+  const [bad, setBad] = useState(false);
   const st = TIER_STYLE[tier];
   const id = `md-${tier}-${locked ? 'l' : 'u'}`;
   return (
@@ -20,9 +21,18 @@ const Medal = ({ tier, icon, locked, size = 44 }) => {
       <path d="M13 2 L19 14 L25 14 L31 2 Z" fill={locked ? '#cbd5e1' : '#ef4444'} opacity="0.9" />
       <circle cx="22" cy="26" r="15" fill={`url(#${id})`} stroke={locked ? '#94a3b8' : st.ring} strokeWidth="2.4" />
       <circle cx="22" cy="26" r="11" fill="none" stroke="#ffffff" strokeOpacity={locked ? 0.4 : 0.55} strokeWidth="1.2" />
-      <text x="22" y="31" textAnchor="middle" fontSize="13" opacity={locked ? 0.35 : 1}>{icon}</text>
+      {img && !bad
+        ? <image href={img} x="10" y="14" width="24" height="24" opacity={locked ? 0.4 : 1} style={locked ? { filter: 'grayscale(1)' } : undefined} onError={() => setBad(true)} />
+        : <text x="22" y="31" textAnchor="middle" fontSize="13" opacity={locked ? 0.35 : 1}>{icon}</text>}
     </svg>
   );
+};
+
+// 칭호 엠블럼 그림 (못 불러오면 이모지)
+const BadgeImg = ({ src, fallback, className = '' }) => {
+  const [bad, setBad] = useState(false);
+  if (bad) return <span className="text-xl leading-none">{fallback}</span>;
+  return <img src={src} alt="" aria-hidden="true" draggable={false} onError={() => setBad(true)} className={`object-contain select-none ${className}`} />;
 };
 
 const Bar = ({ pct, color = 'from-[#4768ff] to-[#8b5cf6]' }) => (
@@ -87,7 +97,7 @@ const TitleRoadmap = ({ open, onClose, lv, xpInRun, awaken, weeklyTotal }) => {
               const stagePct = cur && next ? Math.min(100, Math.max(0, ((xpInRun - needXp) / (xpForLevel(next.level) - needXp)) * 100)) : 0;
               return (
                 <div key={st.level} ref={cur ? curRef : null} className={`relative flex gap-3 py-2.5 ${!done && !cur ? 'opacity-60' : ''}`}>
-                  <div className={`relative z-10 w-11 h-11 flex-shrink-0 rounded-2xl flex items-center justify-center text-xl ${cur ? 'bg-gradient-to-br from-amber-300 to-orange-500 shadow-[0_0_20px_rgba(251,191,36,0.6)]' : done ? 'bg-emerald-400/20 border border-emerald-300/50' : 'bg-white/5 border border-white/10'}`}>{st.icon}</div>
+                  <div className={`relative z-10 w-11 h-11 flex-shrink-0 rounded-2xl flex items-center justify-center text-xl ${cur ? 'bg-gradient-to-br from-amber-300 to-orange-500 shadow-[0_0_20px_rgba(251,191,36,0.6)]' : done ? 'bg-emerald-400/20 border border-emerald-300/50' : 'bg-white/5 border border-white/10'}`}><BadgeImg src={titleImg(i)} fallback={st.icon} className={`w-10 h-10 ${!done && !cur ? 'opacity-70 grayscale-[70%]' : ''}`} /></div>
                   <div className={`flex-1 min-w-0 rounded-2xl p-3 ${cur ? 'bg-white/10 border border-amber-300/50' : 'bg-white/[0.03] border border-white/5'}`}>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-black text-sm">{st.title}</span>
@@ -178,9 +188,9 @@ export const QuestCenter = ({ workouts, diet, cardio, bodyStats, total3, questSt
       <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#1e1b4b] via-[#312e81] to-[#4c1d95] text-white p-5 shadow-lg mb-3">
         <div className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
         <div className="flex items-center gap-4 relative">
-          <div className={`relative w-16 h-16 rounded-2xl bg-gradient-to-br ${AWAKEN_STYLE[Math.min(awaken, AWAKEN_STYLE.length - 1)]} flex flex-col items-center justify-center flex-shrink-0`}>
-            <span className="text-[10px] font-black text-white/80 leading-none">LV</span>
-            <span className="text-2xl font-black leading-none">{lv.level}</span>
+          <div className="relative w-16 h-16 flex-shrink-0">
+            <BadgeImg src={titleImg(titleIndex(lv.level))} fallback={TITLE_STAGES[titleIndex(lv.level)].icon} className="w-16 h-16 drop-shadow-[0_6px_16px_rgba(0,0,0,0.35)]" />
+            <span className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded-md bg-gradient-to-br ${AWAKEN_STYLE[Math.min(awaken, AWAKEN_STYLE.length - 1)]} text-[10px] font-black leading-none`}>LV {lv.level}</span>
             {awaken > 0 && <span className="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-white text-[#312e81] text-[10px] font-black flex items-center justify-center shadow-md">★{awaken}</span>}
           </div>
           <div className="flex-1 min-w-0">
@@ -271,7 +281,7 @@ export const QuestCenter = ({ workouts, diet, cardio, bodyStats, total3, questSt
             return (
               <div key={a.id} className={`rounded-2xl border bg-white transition-all ${pending.length ? 'border-amber-200 shadow-sm' : 'border-neutral-100'}`}>
                 <button onClick={() => setOpenAch(isOpen ? null : a.id)} className="w-full flex items-center gap-3 p-3.5 text-left">
-                  <Medal tier={Math.max(0, a.reached - 1)} icon={a.icon} locked={a.reached === 0} />
+                  <Medal tier={Math.max(0, a.reached - 1)} icon={a.icon} img={achImg(a.id)} locked={a.reached === 0} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-sm font-black text-neutral-900">{a.title}</span>
@@ -297,7 +307,7 @@ export const QuestCenter = ({ workouts, diet, cardio, bodyStats, total3, questSt
                   <div className="px-3.5 pb-3.5 grid grid-cols-5 gap-1.5 border-t border-neutral-50 pt-3">
                     {a.targets.map((t, i) => (
                       <div key={i} className="flex flex-col items-center text-center">
-                        <Medal tier={i} icon={a.icon} locked={i >= a.reached} size={38} />
+                        <Medal tier={i} icon={a.icon} img={achImg(a.id)} locked={i >= a.reached} size={38} />
                         <span className={`text-[9px] font-black leading-tight mt-0.5 ${i < a.reached ? 'text-neutral-800' : 'text-neutral-400'}`}>{a.names[i]}</span>
                         <span className="text-[9px] font-bold text-neutral-400">{t >= 10000 ? `${t / 10000}만` : t.toLocaleString()}{a.unit}</span>
                         <span className={`text-[9px] font-black ${claimed[a.tierKeys[i]] ? 'text-emerald-500' : 'text-violet-500'}`}>{claimed[a.tierKeys[i]] ? '받음' : `+${TIER_XP[i]}`}</span>
@@ -323,7 +333,7 @@ export const QuestCenter = ({ workouts, diet, cardio, bodyStats, total3, questSt
                 <div className="grid grid-cols-5 gap-1">
                   {a.targets.map((_, i) => (
                     <div key={i} className="flex flex-col items-center relative">
-                      <Medal tier={i} icon={a.icon} locked={i >= a.reached} size={40} />
+                      <Medal tier={i} icon={a.icon} img={achImg(a.id)} locked={i >= a.reached} size={40} />
                       {i >= a.reached && <Lock className="w-3 h-3 text-slate-400 absolute bottom-3 right-2" />}
                       <span className={`text-[9px] font-black ${i < a.reached ? 'text-neutral-700' : 'text-neutral-300'}`}>{TIER_STYLE[i].name}</span>
                     </div>

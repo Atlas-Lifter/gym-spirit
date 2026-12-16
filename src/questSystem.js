@@ -41,6 +41,11 @@ export const TITLE_STAGES = [
 // 일일 퀘스트를 매일 다 받았을 때의 하루 XP (× 365일 ≥ 100레벨에 필요한 XP)
 export const DILIGENT_XP_PER_DAY = 385;
 const TITLES = TITLE_STAGES.slice().reverse().map(st => [st.level, st.title]);
+// 칭호 엠블럼 그림 (public/badges, GPT 로 그림): 단계 순서대로 title-1 … title-9
+export const titleImg = (i) => `/badges/title-${i + 1}.webp`;
+export const titleIndex = (level) => TITLE_STAGES.reduce((acc, st, i) => (level >= st.level ? i : acc), 0);
+// 업적 메달 가운데 그림
+export const achImg = (id) => `/badges/ach-${id}.webp`;
 // 각성 횟수별 색 (LV 배지)
 export const AWAKEN_STYLE = [
   'from-amber-300 to-orange-500 shadow-[0_8px_24px_rgba(251,146,60,0.45)]',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { NoticeBanner } from '../../NoticeBanner.jsx';
-import { CheckCircle2, ChevronRight, Dumbbell, History, MoreVertical, Plus, Sparkles, Utensils, Zap } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Dumbbell, History, MoreVertical, Plus, Sparkles } from 'lucide-react';
 import { EmptyArt } from '../../components/EmptyArt.jsx';
 import { dayLabel } from '../../lib/dates.js';
 import { WEEKLY_GOAL_MIN, cardioStats } from '../../data/cardio.js';
@@ -42,11 +42,11 @@ export function HomeTab() {
       <InstallBanner onOpen={() => setIsInstallOpen(true)} />
         <div className="flex gap-3 mb-8 mt-2">
           <div onClick={() => setCurrentScreen('diet')} className="flex-1 bg-white p-4 rounded-[24px] border border-neutral-100 flex items-center gap-3 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all cursor-pointer active:scale-95 group">
-            <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-100 group-hover:scale-110 transition-all"><Utensils className="w-5 h-5 text-emerald-600" /></div>
+            <img src="/badges/home-diet.webp" alt="" aria-hidden="true" draggable={false} className="w-11 h-11 object-contain flex-shrink-0 group-hover:scale-110 transition-all select-none" />
             <div><div className="font-black text-sm text-neutral-900">식단 플래너</div><div className="text-[11px] font-bold text-neutral-400 mt-0.5">매크로 계산</div></div>
           </div>
           <div onClick={() => setActiveTab('analysis')} className="flex-1 bg-white p-4 rounded-[24px] border border-neutral-100 flex items-center gap-3 shadow-sm hover:shadow-md hover:border-blue-300 transition-all cursor-pointer active:scale-95 group">
-            <div className="bg-blue-50 p-2.5 rounded-xl border border-blue-100 group-hover:scale-110 transition-all"><Zap className="w-5 h-5 text-blue-600" /></div>
+            <img src="/badges/home-recovery.webp" alt="" aria-hidden="true" draggable={false} className="w-11 h-11 object-contain flex-shrink-0 group-hover:scale-110 transition-all select-none" />
             <div><div className="font-black text-sm text-neutral-900">근육 회복도</div><div className="text-[11px] font-bold text-neutral-400 mt-0.5">부위별 상태</div></div>
           </div>
         </div>
@@ -63,7 +63,7 @@ export function HomeTab() {
           const weekMin = Array.from({ length: 7 }, (_, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i); return dayMin(formatDate(x)); }).reduce((a, b) => a + b, 0);
           return (
             <button onClick={() => setCurrentScreen('cardio')} className="w-full -mt-5 mb-8 bg-white p-4 rounded-[24px] border border-neutral-100 flex items-center gap-3 shadow-sm hover:shadow-md hover:border-orange-200 transition-all active:scale-[0.98] text-left">
-              <div className="bg-orange-50 p-2.5 rounded-xl border border-orange-100 text-xl leading-none">🏃</div>
+              <img src="/badges/home-cardio.webp" alt="" aria-hidden="true" draggable={false} className="w-11 h-11 object-contain flex-shrink-0 select-none" />
               <div className="flex-1 min-w-0">
                 <div className="font-black text-sm text-neutral-900">유산소 기록</div>
                 <div className="text-[11px] font-bold text-neutral-400 mt-0.5 truncate">{todayList.length ? `오늘 ${dayMin(currentDate)}분 · ${todayKcal}kcal` : '러닝머신·천국의 계단·사이클 따로 기록'}</div>
