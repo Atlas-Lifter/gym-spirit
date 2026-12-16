@@ -9,6 +9,14 @@ import { Posing3D } from './Posing3D.jsx';
 const canWebGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 const Figure3DOr2D = ({ profile, ...props }) => (canWebGL ? <Posing3D {...props} profile={profile} /> : <div className="h-full py-2"><PosingFigure {...props} /></div>);
 
+// 실사풍 포즈 그림 (public/posing, GPT 로 그림). 없거나 못 불러오면 기존 그림으로
+const posePhoto = (id, small) => `/posing/${id}${small ? '-s' : ''}.webp`;
+const PoseThumb = ({ id, pose }) => {
+  const [bad, setBad] = useState(false);
+  if (bad) return <PosingFigure pose={pose} />;
+  return <img src={posePhoto(id, true)} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} className="w-full h-full object-contain select-none" />;
+};
+
 const VIEW_LABEL = { front: '정면', back: '후면', side: '측면' };
 const GROUP_LABEL = { feet: '발', legs: '다리', pelvis: '골반', torso: '몸통', arms: '팔', hands: '손', head: '머리' };
 
@@ -23,6 +31,9 @@ const groupsUntil = (pose, i) => {
 const PoseViewer = ({ entry, division, onClose, profile }) => {
   const pose = POSES[entry.id];
   const [step, setStep] = useState(0);
+  const [mode, setMode] = useState('photo'); // photo: 실사풍 완성 포즈 · 3d: 단계별 부위 표시
+  const [photoBad, setPhotoBad] = useState(false);
+  const showPhoto = mode === 'photo' && !photoBad;
   const scrollRef = useRef(null);
   const jumpTo = (i) => { setStep(i); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); };
   const total = pose.steps.length;
@@ -46,7 +57,23 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
         <div ref={scrollRef} className="flex-1 overflow-y-auto">
           <p className="px-5 pt-3 text-xs font-bold text-neutral-600 leading-relaxed">{pose.summary}</p>
 
+          {!photoBad && (
+            <div className="mx-5 mt-3 flex bg-neutral-100 p-1 rounded-xl">
+              {[['photo', '완성 포즈'], ['3d', '3D 단계별 보기']].map(([k, l]) => (
+                <button key={k} onClick={() => setMode(k)} className={`flex-1 py-2 rounded-lg text-xs font-black transition-all ${mode === k ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-400'}`}>{l}</button>
+              ))}
+            </div>
+          )}
+
           {/* 단계 그림 */}
+          {showPhoto ? (
+          <div className="mx-5 mt-3 rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 relative">
+            <div className="h-[450px] p-3">
+              <img src={posePhoto(entry.id)} alt={`${pose.name} 완성 자세`} draggable={false} onError={() => setPhotoBad(true)} className="w-full h-full object-contain select-none" />
+            </div>
+            <button onClick={() => setMode('3d')} className="block mx-auto mb-3 text-[11px] font-black text-[#4768ff]">단계마다 맞출 부위는 3D 단계별 보기에서 표시돼요 ›</button>
+          </div>
+          ) : (
           <div className="mx-5 mt-3 rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 relative">
             <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
               {cur.g.map(g => <span key={g} className="text-[10px] font-black bg-[#2563eb] text-white px-2 py-0.5 rounded-md">{GROUP_LABEL[g]}</span>)}
@@ -62,6 +89,7 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
               <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#eef0f3] border border-slate-400 opacity-40" />아직</span>
             </div>
           </div>
+          )}
 
           {/* 현재 단계 설명 */}
           <div className="mx-5 mt-3 bg-white border-2 border-[#4768ff] rounded-2xl p-4 shadow-sm">
@@ -148,7 +176,7 @@ export const PosingGuideSection = ({ profile }) => {
             const pose = POSES[entry.id];
             return (
               <button key={entry.id} onClick={() => setOpen(entry)} className="bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 rounded-2xl p-1.5 text-left hover:border-blue-300 active:scale-95 transition-all">
-                <div className="h-28"><PosingFigure pose={pose} /></div>
+                <div className="h-28"><PoseThumb id={entry.id} pose={pose} /></div>
                 <div className="px-1 pb-1">
                   <div className="text-[10px] font-black text-[#4768ff]">{entry.no}</div>
                   <div className="text-[11px] font-black text-neutral-800 leading-tight">{pose.name}</div>
