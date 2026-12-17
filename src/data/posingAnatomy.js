@@ -55,6 +55,8 @@ export const POSE_MUSCLES = {
   wl_front: ['quad', 'adductor', 'gluteMed', 'delt', 'abs', 'oblique'],
   wl_side: ['glute', 'ham', 'quad', 'calf', 'delt', 'abs'],
   wl_back: ['glute', 'gluteMed', 'ham', 'calf', 'lat', 'erector'],
+  wp_fdb: { bicep: [18, 24], delt: [33, 19], forearm: [79, 12], abs: [50, 34], serratus: [39, 30], quad: [37, 52], vmo: [45, 61], calf: [57, 72] },
+  wp_bdb: { bicep: [17, 25], rearDelt: [33, 19], trap: [50, 17], teres: [37, 27], lat: [63, 30], erector: [50, 38], glute: [42, 47], ham: [42, 58], calf: [57, 72] },
   wp_front_relax: ['delt', 'lat', 'abs', 'oblique', 'quad', 'vmo', 'calf'],
   wp_fdb: ['bicep', 'delt', 'forearm', 'abs', 'serratus', 'quad', 'vmo', 'calf'],
   wp_side_chest: ['pec', 'delt', 'bicep', 'quad', 'ham', 'calf'],
@@ -64,7 +66,35 @@ export const POSE_MUSCLES = {
 };
 
 // 그림 위 이름표 위치 [x%, y%] (그림을 보고 직접 맞춘 값)
-export const SPOTS = {};
+export const SPOTS = {
+  bb_abs: { abs: [50, 25], oblique: [37, 31], serratus: [33, 22], quad: [31, 55], vmo: [41, 63], adductor: [47, 46], delt: [24, 13] },
+  bb_back_relax: { trap: [50, 15], rearDelt: [26, 24], teres: [35, 29], lat: [66, 37], erector: [50, 41], glute: [42, 48], ham: [40, 62], calf: [60, 73] },
+  bb_bdb: { bicep: [19, 13], rearDelt: [27, 21], trap: [50, 14], teres: [37, 27], lat: [63, 32], erector: [50, 38], glute: [42, 50], ham: [40, 62], calf: [60, 73] },
+  bb_bls: { lat: [30, 30], teres: [63, 23], rearDelt: [22, 19], trap: [50, 15], erector: [50, 35], glute: [40, 47], ham: [37, 62], calf: [65, 72] },
+  bb_fdb: { bicep: [19, 13], delt: [26, 19], forearm: [76, 8], pec: [41, 21], abs: [50, 32], serratus: [35, 28], quad: [36, 52], vmo: [43, 63], calf: [64, 75] },
+  bb_fls: { lat: [20, 31], delt: [83, 25], pec: [40, 23], abs: [50, 33], oblique: [64, 36], quad: [35, 53], calf: [70, 73] },
+  bb_front_relax: { delt: [26, 22], lat: [31, 30], abs: [50, 33], oblique: [65, 36], quad: [37, 53], vmo: [44, 63], calf: [65, 75] },
+  bb_mm: { trap: [33, 17], delt: [25, 23], pec: [42, 24], bicep: [22, 33], forearm: [33, 41], abs: [55, 32], quad: [35, 57] },
+  bb_side_chest: { pec: [48, 20], delt: [62, 16], bicep: [30, 25], serratus: [51, 35], quad: [37, 52], ham: [57, 55], calf: [56, 73] },
+  bb_side_relax: { delt: [55, 22], pec: [41, 24], tricep: [63, 32], oblique: [45, 38], quad: [36, 55], ham: [56, 58], glute: [58, 47], calf: [57, 73] },
+  bb_side_tri: { tricep: [63, 30], delt: [59, 21], pec: [41, 25], oblique: [45, 35], quad: [32, 55], ham: [53, 58], calf: [42, 72] },
+  bk_back: { glute: [56, 45], gluteMed: [39, 41], ham: [42, 57], lat: [37, 28], rearDelt: [31, 20], erector: [50, 33], calf: [65, 72] },
+  bk_front: { delt: [34, 20], abs: [50, 31], oblique: [40, 35], gluteMed: [36, 43], quad: [58, 52], adductor: [46, 57], calf: [54, 70] },
+  bk_side: { glute: [61, 45], ham: [55, 54], delt: [37, 22], abs: [46, 32], quad: [39, 57], calf: [50, 68] },
+  cl_vacuum: { abs: [50, 33], oblique: [62, 37], serratus: [39, 28], lat: [69, 25], delt: [25, 18], quad: [37, 53], vmo: [44, 65] },
+  fg_back: { rearDelt: [30, 22], trap: [50, 17], lat: [37, 30], erector: [50, 35], glute: [60, 47], ham: [41, 58], calf: [65, 72] },
+  fg_front: { delt: [32, 21], lat: [37, 28], abs: [50, 33], oblique: [59, 37], quad: [40, 50], vmo: [45, 62], calf: [56, 72] },
+  fg_side: { delt: [54, 20], tricep: [63, 30], glute: [57, 43], ham: [57, 50], quad: [37, 60], calf: [47, 70] },
+  mp_back: { trap: [50, 15], rearDelt: [26, 22], teres: [41, 26], lat: [63, 30], erector: [50, 34], tricep: [19, 33] },
+  mp_front: { delt: [28, 21], pec: [43, 23], abs: [50, 33], oblique: [62, 36], serratus: [39, 30], lat: [68, 28], bicep: [22, 32] },
+  mp_side: { delt: [60, 21], pec: [44, 24], tricep: [77, 33], abs: [50, 34], oblique: [44, 40], lat: [62, 28] },
+  wl_front: { quad: [34, 50], adductor: [48, 53], gluteMed: [32, 42], delt: [29, 22], abs: [50, 33], oblique: [58, 37] },
+  wl_side: { glute: [58, 43], ham: [58, 53], quad: [40, 52], calf: [60, 70], delt: [65, 23], abs: [42, 33] },
+  wp_abs: { abs: [50, 33], oblique: [60, 38], serratus: [37, 28], quad: [37, 50], vmo: [42, 63], adductor: [51, 54] },
+  wp_front_relax: { delt: [34, 22], lat: [36, 29], abs: [50, 33], oblique: [58, 37], quad: [41, 50], vmo: [46, 63], calf: [58, 72] },
+  wp_side_chest: { pec: [47, 22], delt: [60, 20], bicep: [26, 27], quad: [40, 52], ham: [58, 53], calf: [55, 73] },
+  wp_side_tri: { tricep: [64, 33], delt: [59, 23], oblique: [46, 35], quad: [35, 52], ham: [55, 53], calf: [55, 70] },
+};
 
 export const anatImg = (id) => `/posing/anat-${id}.webp`;
 export { FRONT, BACK, SIDE };

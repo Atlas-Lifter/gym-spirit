@@ -4,6 +4,7 @@ import { X, ChevronLeft, ChevronRight, Trophy, Lightbulb, AlertTriangle } from '
 import { PosingFigure, GROUPS } from './posingFigure.jsx';
 import { POSES, DIVISIONS } from './posingData.js';
 import { Posing3D } from './Posing3D.jsx';
+import { STEP_READY } from './data/stepReady.js';
 
 // WebGL을 쓸 수 있으면 360° 3D, 아니면 기존 그림
 const canWebGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
@@ -50,7 +51,8 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
   const jumpTo = (i) => { setStep(i); if (mode === 'photo') setMode('steps'); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); };
   const total = pose.steps.length;
   const cur = pose.steps[step];
-  const view = mode === 'photo' && bad.photo ? '3d' : mode === 'steps' && bad[`s${step}`] ? '3d' : mode;
+  const hasSteps = STEP_READY.has(entry.id); // 모든 단계 그림이 있을 때만 실사 단계별 (섞이지 않게)
+  const view = mode === 'photo' && bad.photo ? '3d' : mode === 'steps' && (!hasSteps || bad[`s${step}`]) ? '3d' : mode;
   return (
     <div className="fixed inset-0 bg-black/70 z-[100] flex flex-col justify-end animate-fade-in" onClick={onClose}>
       <div className="bg-white text-neutral-900 w-full h-[92vh] rounded-t-[36px] flex flex-col overflow-hidden shadow-2xl animate-slide-up" onClick={e => e.stopPropagation()}>
@@ -76,7 +78,7 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
             ))}
           </div>
           <div className="mx-5 mt-2 flex justify-end gap-1.5 empty:hidden">
-            {(mode === 'steps' || mode === '3d') && <Pill on={mode === '3d'} onClick={() => setMode(mode === '3d' ? 'steps' : '3d')}>{mode === '3d' ? '실사 그림으로 보기' : '3D로 돌려 보기'}</Pill>}
+            {hasSteps && (mode === 'steps' || mode === '3d') && <Pill on={mode === '3d'} onClick={() => setMode(mode === '3d' ? 'steps' : '3d')}>{mode === '3d' ? '실사 그림으로 보기' : '3D로 돌려 보기'}</Pill>}
           </div>
 
           {view === 'photo' && (
@@ -140,7 +142,7 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
               {pose.steps.map((s, i) => (
                 <button key={i} onClick={() => jumpTo(i)} className={`w-full text-left flex gap-3 p-3 rounded-2xl border transition-all active:scale-[0.99] ${i === step ? 'bg-blue-50 border-blue-200' : 'bg-neutral-50 border-neutral-100 hover:border-neutral-200'}`}>
                   <div className="w-16 h-24 flex-shrink-0 bg-white rounded-xl border border-neutral-100">
-                    <StepThumb id={entry.id} i={i} pose={pose} groups={groupsUntil(pose, i)} focus={s.g} />
+                    {hasSteps ? <StepThumb id={entry.id} i={i} pose={pose} groups={groupsUntil(pose, i)} focus={s.g} /> : <PosingFigure pose={pose} setGroups={groupsUntil(pose, i)} focusGroups={s.g} marks={[]} />}
                   </div>
                   <div className="min-w-0">
                     <div className={`text-[11px] font-black mb-0.5 ${i === step ? 'text-[#4768ff]' : 'text-neutral-500'}`}>{i + 1}단계 · {s.t}</div>
