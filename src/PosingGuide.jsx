@@ -17,6 +17,14 @@ const PoseThumb = ({ id, pose }) => {
   return <img src={posePhoto(id, true)} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} className="w-full h-full object-contain select-none" />;
 };
 
+// 단계별 실사풍 그림 (public/posing/step-<id>-<단계>.webp, 목록용 -s)
+const stepPhoto = (id, i, small) => `/posing/step-${id}-${i}${small ? '-s' : ''}.webp`;
+const StepThumb = ({ id, i, pose, groups, focus }) => {
+  const [bad, setBad] = useState(false);
+  if (bad) return <PosingFigure pose={pose} setGroups={groups} focusGroups={focus} marks={[]} />;
+  return <img src={stepPhoto(id, i, true)} alt="" loading="lazy" draggable={false} onError={() => setBad(true)} className="w-full h-full object-contain select-none" />;
+};
+
 const VIEW_LABEL = { front: '정면', back: '후면', side: '측면' };
 const GROUP_LABEL = { feet: '발', legs: '다리', pelvis: '골반', torso: '몸통', arms: '팔', hands: '손', head: '머리' };
 
@@ -28,16 +36,21 @@ const groupsUntil = (pose, i) => {
   return [...set];
 };
 
+const Panel = ({ children }) => <div className="mx-5 mt-3 rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 relative">{children}</div>;
+const Pill = ({ on, onClick, children }) => <button onClick={onClick} className={`text-[11px] font-black px-3 py-1.5 rounded-full border transition-all active:scale-95 ${on ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-600 border-neutral-200'}`}>{children}</button>;
+
 const PoseViewer = ({ entry, division, onClose, profile }) => {
   const pose = POSES[entry.id];
   const [step, setStep] = useState(0);
-  const [mode, setMode] = useState('photo'); // photo: 실사풍 완성 포즈 · 3d: 단계별 부위 표시
-  const [photoBad, setPhotoBad] = useState(false);
-  const showPhoto = mode === 'photo' && !photoBad;
+  // photo: 실사풍 완성 포즈 · steps: 실사풍 단계별 · 3d: 3D 마네킹
+  const [mode, setMode] = useState('photo');
+  const [bad, setBad] = useState({});
+  const markBad = (k) => setBad(b => ({ ...b, [k]: true }));
   const scrollRef = useRef(null);
-  const jumpTo = (i) => { setStep(i); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const jumpTo = (i) => { setStep(i); if (mode === 'photo') setMode('steps'); scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); };
   const total = pose.steps.length;
   const cur = pose.steps[step];
+  const view = mode === 'photo' && bad.photo ? '3d' : mode === 'steps' && bad[`s${step}`] ? '3d' : mode;
   return (
     <div className="fixed inset-0 bg-black/70 z-[100] flex flex-col justify-end animate-fade-in" onClick={onClose}>
       <div className="bg-white text-neutral-900 w-full h-[92vh] rounded-t-[36px] flex flex-col overflow-hidden shadow-2xl animate-slide-up" onClick={e => e.stopPropagation()}>
@@ -57,49 +70,68 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
         <div ref={scrollRef} className="flex-1 overflow-y-auto">
           <p className="px-5 pt-3 text-xs font-bold text-neutral-600 leading-relaxed">{pose.summary}</p>
 
-          {!photoBad && (
-            <div className="mx-5 mt-3 flex bg-neutral-100 p-1 rounded-xl">
-              {[['photo', '완성 포즈'], ['3d', '3D 단계별 보기']].map(([k, l]) => (
-                <button key={k} onClick={() => setMode(k)} className={`flex-1 py-2 rounded-lg text-xs font-black transition-all ${mode === k ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-400'}`}>{l}</button>
-              ))}
-            </div>
+          <div className="mx-5 mt-3 flex bg-neutral-100 p-1 rounded-xl">
+            {[['photo', '완성 포즈'], ['steps', '단계별 보기']].map(([k, l]) => (
+              <button key={k} onClick={() => setMode(k)} className={`flex-1 py-2 rounded-lg text-xs font-black transition-all ${(mode === k || (k === 'steps' && mode === '3d')) ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-400'}`}>{l}</button>
+            ))}
+          </div>
+          <div className="mx-5 mt-2 flex justify-end gap-1.5 empty:hidden">
+            {(mode === 'steps' || mode === '3d') && <Pill on={mode === '3d'} onClick={() => setMode(mode === '3d' ? 'steps' : '3d')}>{mode === '3d' ? '실사 그림으로 보기' : '3D로 돌려 보기'}</Pill>}
+          </div>
+
+          {view === 'photo' && (
+            <Panel>
+              <div className="h-[450px] p-3">
+                <img src={posePhoto(entry.id)} alt={`${pose.name} 완성 자세`} draggable={false} onError={() => markBad('photo')} className="w-full h-full object-contain select-none" />
+              </div>
+              <button onClick={() => setMode('steps')} className="block mx-auto mb-3 text-[11px] font-black text-[#4768ff]">단계별로 따라 하기 ›</button>
+            </Panel>
           )}
 
-          {/* 단계 그림 */}
-          {showPhoto ? (
-          <div className="mx-5 mt-3 rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 relative">
-            <div className="h-[450px] p-3">
-              <img src={posePhoto(entry.id)} alt={`${pose.name} 완성 자세`} draggable={false} onError={() => setPhotoBad(true)} className="w-full h-full object-contain select-none" />
-            </div>
-            <button onClick={() => setMode('3d')} className="block mx-auto mb-3 text-[11px] font-black text-[#4768ff]">단계마다 맞출 부위는 3D 단계별 보기에서 표시돼요 ›</button>
-          </div>
-          ) : (
-          <div className="mx-5 mt-3 rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100 border border-slate-200 relative">
-            <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
-              {cur.g.map(g => <span key={g} className="text-[10px] font-black bg-[#2563eb] text-white px-2 py-0.5 rounded-md">{GROUP_LABEL[g]}</span>)}
-            </div>
-            <div className="absolute top-3 right-3 z-10 text-[10px] font-black text-slate-400">{step + 1} / {total}</div>
-            <div className="h-[450px]">
-              <Figure3DOr2D pose={pose} setGroups={groupsUntil(pose, step)} focusGroups={cur.g} marks={cur.m || []} profile={profile} />
-            </div>
-            {canWebGL && <div className="text-center text-[10px] font-black text-slate-400 -mt-1 mb-1">손가락으로 끌어서 좌우·위아래 360° 돌려 보기 · 두 손가락으로 확대</div>}
-            <div className="flex items-center justify-center gap-3 pb-3 text-[10px] font-bold text-slate-500">
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#cfe0ff] border border-[#2563eb]" />지금 맞추는 부위</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#eef0f3] border border-slate-400" />맞춘 부위</span>
-              <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#eef0f3] border border-slate-400 opacity-40" />아직</span>
-            </div>
-          </div>
+          {view === 'steps' && (
+            <Panel>
+              <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
+                {cur.g.map(g => <span key={g} className="text-[10px] font-black bg-[#2563eb] text-white px-2 py-0.5 rounded-md">{GROUP_LABEL[g]}</span>)}
+              </div>
+              <div className="absolute top-3 right-3 z-10 text-[10px] font-black text-slate-400">{step + 1} / {total}</div>
+              <div className="h-[450px] p-3">
+                <img key={step} src={stepPhoto(entry.id, step)} alt={`${step + 1}단계 · ${cur.t}`} draggable={false} onError={() => markBad(`s${step}`)} className="w-full h-full object-contain select-none animate-fade-in" />
+              </div>
+              <div className="flex items-center justify-center gap-1.5 pb-3 text-[10px] font-bold text-slate-500">
+                <span className="w-2.5 h-2.5 rounded-full border-2 border-[#2563eb] shadow-[0_0_6px_#2563eb]" />파랗게 빛나는 곳이 이번 단계에서 맞추는 부위
+              </div>
+            </Panel>
           )}
 
+          {view === '3d' && (
+            <Panel>
+              <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1">
+                {cur.g.map(g => <span key={g} className="text-[10px] font-black bg-[#2563eb] text-white px-2 py-0.5 rounded-md">{GROUP_LABEL[g]}</span>)}
+              </div>
+              <div className="absolute top-3 right-3 z-10 text-[10px] font-black text-slate-400">{step + 1} / {total}</div>
+              <div className="h-[450px]">
+                <Figure3DOr2D pose={pose} setGroups={groupsUntil(pose, step)} focusGroups={cur.g} marks={cur.m || []} profile={profile} />
+              </div>
+              {canWebGL && <div className="text-center text-[10px] font-black text-slate-400 -mt-1 mb-1">손가락으로 끌어서 좌우·위아래 360° 돌려 보기 · 두 손가락으로 확대</div>}
+              <div className="flex items-center justify-center gap-3 pb-3 text-[10px] font-bold text-slate-500">
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#cfe0ff] border border-[#2563eb]" />지금 맞추는 부위</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#eef0f3] border border-slate-400" />맞춘 부위</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-[#eef0f3] border border-slate-400 opacity-40" />아직</span>
+              </div>
+            </Panel>
+          )}
+
+          <>
           {/* 현재 단계 설명 */}
           <div className="mx-5 mt-3 bg-white border-2 border-[#4768ff] rounded-2xl p-4 shadow-sm">
             <div className="text-[11px] font-black text-[#4768ff] mb-1">{step + 1}단계 · {cur.t}</div>
             <p className="text-sm font-bold text-neutral-800 leading-relaxed">{cur.d}</p>
           </div>
           <div className="mx-5 mt-3 flex gap-2">
-            <button disabled={step === 0} onClick={() => setStep(s => s - 1)} className="flex-1 py-3 rounded-xl bg-neutral-100 text-neutral-600 font-black text-sm flex items-center justify-center gap-1 disabled:opacity-40 active:scale-95 transition-transform"><ChevronLeft className="w-4 h-4" /> 이전</button>
-            <button disabled={step === total - 1} onClick={() => setStep(s => s + 1)} className="flex-[2] py-3 rounded-xl bg-[#4768ff] text-white font-black text-sm flex items-center justify-center gap-1 disabled:opacity-40 active:scale-95 transition-transform shadow-[0_8px_20px_rgba(71,104,255,0.3)]">다음 단계 <ChevronRight className="w-4 h-4" /></button>
+            <button disabled={step === 0} onClick={() => { setStep(s => s - 1); if (mode === 'photo') setMode('steps'); }} className="flex-1 py-3 rounded-xl bg-neutral-100 text-neutral-600 font-black text-sm flex items-center justify-center gap-1 disabled:opacity-40 active:scale-95 transition-transform"><ChevronLeft className="w-4 h-4" /> 이전</button>
+            <button disabled={step === total - 1} onClick={() => { setStep(s => s + 1); if (mode === 'photo') setMode('steps'); }} className="flex-[2] py-3 rounded-xl bg-[#4768ff] text-white font-black text-sm flex items-center justify-center gap-1 disabled:opacity-40 active:scale-95 transition-transform shadow-[0_8px_20px_rgba(71,104,255,0.3)]">다음 단계 <ChevronRight className="w-4 h-4" /></button>
           </div>
+          </>
 
           {/* 전체 단계 목록 */}
           <div className="mx-5 mt-5">
@@ -108,7 +140,7 @@ const PoseViewer = ({ entry, division, onClose, profile }) => {
               {pose.steps.map((s, i) => (
                 <button key={i} onClick={() => jumpTo(i)} className={`w-full text-left flex gap-3 p-3 rounded-2xl border transition-all active:scale-[0.99] ${i === step ? 'bg-blue-50 border-blue-200' : 'bg-neutral-50 border-neutral-100 hover:border-neutral-200'}`}>
                   <div className="w-16 h-24 flex-shrink-0 bg-white rounded-xl border border-neutral-100">
-                    <PosingFigure pose={pose} setGroups={groupsUntil(pose, i)} focusGroups={s.g} marks={[]} />
+                    <StepThumb id={entry.id} i={i} pose={pose} groups={groupsUntil(pose, i)} focus={s.g} />
                   </div>
                   <div className="min-w-0">
                     <div className={`text-[11px] font-black mb-0.5 ${i === step ? 'text-[#4768ff]' : 'text-neutral-500'}`}>{i + 1}단계 · {s.t}</div>

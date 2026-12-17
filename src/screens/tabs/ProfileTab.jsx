@@ -10,6 +10,7 @@ import { useApp } from '../../appContext.js';
 
 // 3D 포징 가이드(three.js)와 바디 변화는 프로필 탭을 열 때 따로 불러온다 (첫 화면을 가볍게)
 const PosingGuideSection = lazy(() => import('../../PosingGuide.jsx').then(m => ({ default: m.PosingGuideSection })));
+const AnatomySection = lazy(() => import('../../AnatomyAtlas.jsx').then(m => ({ default: m.AnatomySection })));
 const BodyTransform = lazy(() => import('../../BodyTransform.jsx').then(m => ({ default: m.BodyTransform })));
 const SectionLoading = () => <div className="h-40 rounded-[28px] bg-white border border-neutral-100 flex items-center justify-center"><div className="w-6 h-6 rounded-full border-2 border-neutral-200 border-t-emerald-500 animate-spin" /></div>;
 // 프로필 탭: 아바타·신체 기록·퀘스트·바디 변화
@@ -113,6 +114,8 @@ export function ProfileTab() {
          />
 
          <Suspense fallback={<SectionLoading />}><PosingGuideSection profile={activeUser?.profile} /></Suspense>
+
+         <Suspense fallback={<SectionLoading />}><AnatomySection profile={activeUser?.profile} workouts={safeWorkouts} /></Suspense>
 
          <Suspense fallback={<SectionLoading />}>
            <BodyTransform
