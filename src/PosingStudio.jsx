@@ -520,7 +520,9 @@ export const StudioApp = ({ onClose, profile, initial }) => {
   });
   const title = open ? POSES[open.id].name : practice ? `연습 · ${POSES[practice.id].name}` : NAV.find(n => n[0] === tab)[1];
   return createPortal(
-    <div className={`fixed inset-0 z-[90] bg-neutral-950 text-white flex flex-col ${shellClass}`}>
+    <div className="fixed inset-0 z-[90] flex justify-center sm:bg-black/50 sm:backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      {/* 컴퓨터·태블릿에서는 가운데 휴대폰 너비 창으로 */}
+      <div className={`relative w-full sm:max-w-[560px] h-full bg-neutral-950 text-white flex flex-col sm:shadow-2xl sm:border-x sm:border-black/10 overflow-hidden ${shellClass}`}>
       <div className="flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2.5 border-b border-white/10 bg-neutral-950/95 backdrop-blur">
         {back ? <button onClick={() => (practice ? setPractice(null) : setOpen(null))} aria-label="뒤로" className="p-1.5 -ml-1 rounded-full active:bg-white/10"><ChevronLeft className="w-6 h-6" /></button>
           : <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GOLD}, #b45309)` }}><Trophy className="w-5 h-5 text-neutral-950" /></div>}
@@ -560,6 +562,7 @@ export const StudioApp = ({ onClose, profile, initial }) => {
           );
         })}
       </nav>
+      </div>
     </div>, document.body);
 };
 

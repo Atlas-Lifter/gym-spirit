@@ -54,6 +54,9 @@ export default function Atlas3D({ id, side = 'front', onPick, height = 400 }) {
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(el.clientWidth, height);
     el.appendChild(renderer.domElement);
+    // 컴퓨터: 마우스 휠은 화면 스크롤, 트랙패드 확대·Ctrl+휠일 때만 3D 확대
+    const wheel = (e) => { if (!e.ctrlKey) e.stopPropagation(); };
+    el.addEventListener('wheel', wheel, { capture: true });
     renderer.domElement.style.touchAction = 'none';
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(30, el.clientWidth / height, 0.01, 20);
@@ -100,7 +103,7 @@ export default function Atlas3D({ id, side = 'front', onPick, height = 400 }) {
     }).catch(() => alive && setState('fail'));
 
     return () => {
-      alive = false; ro.disconnect(); ctl.dispose();
+      alive = false; ro.disconnect(); ctl.dispose(); el.removeEventListener('wheel', wheel, { capture: true });
       renderer.domElement.removeEventListener('pointerdown', pd);
       renderer.domElement.removeEventListener('pointerup', pu);
       if (api.current.root) scene.remove(api.current.root.parent === scene ? api.current.root : api.current.root.parent);

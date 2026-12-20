@@ -714,7 +714,9 @@ export const AtlasApp = ({ onClose, gender: g0, workouts, initial }) => {
   });
   const title = muscle ? MUSCLE_BY_ID[muscle].name : NAV.find(n => n[0] === tab)[1];
   return createPortal(
-    <GenderCtx.Provider value={gender}><div className={`fixed inset-0 z-[90] bg-[#f6f7fb] text-neutral-900 flex flex-col ${shellClass}`}>
+    <GenderCtx.Provider value={gender}><div className="fixed inset-0 z-[90] flex justify-center sm:bg-black/50 sm:backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      {/* 컴퓨터·태블릿에서는 가운데 휴대폰 너비 창으로 */}
+      <div className={`relative w-full sm:max-w-[560px] h-full bg-[#f6f7fb] text-neutral-900 flex flex-col sm:shadow-2xl sm:border-x sm:border-black/10 overflow-hidden ${shellClass}`}>
       <div className="flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2.5 bg-white/90 backdrop-blur border-b border-neutral-100">
         {muscle ? <button onClick={() => setStack(s => s.slice(0, -1))} aria-label="뒤로" className="p-1.5 -ml-1 rounded-full active:bg-neutral-100"><ChevronLeft className="w-6 h-6" /></button>
           : <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center shadow-sm"><Activity className="w-5 h-5 text-white" /></div>}
@@ -750,6 +752,7 @@ export const AtlasApp = ({ onClose, gender: g0, workouts, initial }) => {
           );
         })}
       </nav>
+      </div>
     </div></GenderCtx.Provider>, document.body);
 };
 

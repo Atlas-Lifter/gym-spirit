@@ -217,6 +217,9 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.touchAction = 'none';
     el.appendChild(renderer.domElement);
+    // 컴퓨터: 마우스 휠은 화면 스크롤, 트랙패드 확대·Ctrl+휠일 때만 3D 확대
+    const wheel = (e) => { if (!e.ctrlKey) e.stopPropagation(); };
+    el.addEventListener('wheel', wheel, { capture: true });
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(32, el.clientWidth / height, 0.05, 30);
     // 무대 조명: 위 스포트 + 양옆 금빛 테두리 + 은은한 바닥빛
@@ -248,7 +251,7 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     api.current = { scene, cam, ctl, renderer };
     requestAnimationFrame(loop);
     return () => {
-      alive = false; ro.disconnect(); ctl.dispose();
+      alive = false; ro.disconnect(); ctl.dispose(); el.removeEventListener('wheel', wheel, { capture: true });
       scene.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); });
       renderer.dispose(); el.removeChild(renderer.domElement);
     };

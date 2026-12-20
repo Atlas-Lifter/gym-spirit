@@ -42,8 +42,8 @@ export const AppsSection = ({ profile, workouts }) => {
         {/* 포징 스튜디오 */}
         <button onClick={() => studio({ tab: 'poses' })} className="relative h-56 rounded-3xl overflow-hidden text-left bg-neutral-950 shadow-sm active:scale-[0.98] transition-transform">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_25%,rgba(245,183,10,.28),transparent_60%)]" />
-          <img src={`/posing/${female ? 'wp_fdb' : 'bb_fdb'}-s.webp`} alt="" className="absolute right-[-32%] bottom-0 h-[74%] object-contain pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-neutral-950 via-neutral-950/75 to-transparent" />
+          <img src={`/posing/${female ? 'wp_fdb' : 'bb_fdb'}-s.webp`} alt="" className="absolute right-[-52px] sm:right-6 bottom-0 h-[74%] sm:h-[94%] object-contain pointer-events-none" />
+          <div className="absolute inset-y-0 left-0 w-full sm:w-72 bg-gradient-to-r from-neutral-950 via-neutral-950/75 to-transparent" />
           <div className="relative p-3.5 h-full flex flex-col">
             <div className="w-10 h-10 rounded-2xl flex items-center justify-center shadow-lg" style={{ background: `linear-gradient(135deg, ${GOLD}, #b45309)` }}><Trophy className="w-5 h-5 text-neutral-950" /></div>
             <div className="text-[9px] font-black tracking-widest mt-2.5" style={{ color: GOLD }}>POSING STUDIO</div>
@@ -55,8 +55,8 @@ export const AppsSection = ({ profile, workouts }) => {
         {/* 해부학 아틀라스 */}
         <button onClick={() => atlasOpen({ tab: 'home' })} className="relative h-56 rounded-3xl overflow-hidden text-left bg-white border border-neutral-100 shadow-sm active:scale-[0.98] transition-transform">
           <div className="absolute inset-0 bg-gradient-to-b from-rose-50 via-white to-stone-50" />
-          <img src={female ? '/atlas/f/delt_lat.webp' : '/atlas/delt_lat.webp'} onError={(e) => { e.currentTarget.src = '/atlas/delt_lat.webp'; }} alt="" className="absolute right-[-38%] bottom-0 h-[76%] object-contain pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-transparent" />
+          <img src={female ? '/atlas/f/delt_lat.webp' : '/atlas/delt_lat.webp'} onError={(e) => { e.currentTarget.src = '/atlas/delt_lat.webp'; }} alt="" className="absolute right-[-64px] sm:right-4 bottom-0 h-[76%] sm:h-[96%] object-contain pointer-events-none" />
+          <div className="absolute inset-y-0 left-0 w-full sm:w-72 bg-gradient-to-r from-white via-white/80 to-transparent" />
           <div className="relative p-3.5 h-full flex flex-col">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center shadow-lg shadow-rose-200"><Activity className="w-5 h-5 text-white" /></div>
             <div className="text-[9px] font-black tracking-widest text-rose-500 mt-2.5">ANATOMY ATLAS</div>
