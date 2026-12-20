@@ -1,16 +1,52 @@
-// 포징 스튜디오 3D 무대 — GPT 포즈 그림에서 AI 로 읽은 3D 관절(pose3dData.js)로 근육질 인형을 세운다
+// 포징 스튜디오 3D 무대 — GPT 포즈 그림에서 AI 로 읽은 3D 관절(pose3dData.js)로 실제 사람 3D 모형(MakeHuman, CC0)을 세운다
+// 모형을 못 받으면 예전 근육질 인형(buildBody)으로 대신 보여 준다
 // 드래그로 360° 돌리기, 두 손가락 확대, 심사위원 시점·옆·뒤·위, 3D 관절 각도와 시선 표시
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { W3D } from './data/pose3dData.js';
+import { prepareRig, applyPose } from './lib/poseRig.js';
+
+// 실제 사람 모형: 성별마다 한 번만 받아 두고 다시 쓴다
+const MODEL = {};
+const loadModel = (female) => {
+  const key = female ? 'female' : 'male';
+  if (!MODEL[key]) {
+    MODEL[key] = new GLTFLoader().loadAsync(`/posing/3d/${key}.glb`).then((g) => {
+      const root = g.scene;
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.frustumCulled = false;
+        const m = o.material; const isBody = m.name.startsWith('Human.body');
+        m.transparent = false; m.depthWrite = true; m.alphaTest = isBody ? 0 : 0.3;
+        if (isBody) { m.side = THREE.FrontSide; m.roughness = 0.62; }
+      });
+      return { root, rig: prepareRig(root) };
+    }).catch((e) => { delete MODEL[key]; throw e; });
+  }
+  return MODEL[key];
+};
+// 포즈를 잡은 모형의 뼈 위치로 각도 표시용 관절을 만든다
+const rigJoints = (rig) => {
+  const P = (n) => rig.B[n].getWorldPosition(new THREE.Vector3());
+  const J = {};
+  ['l', 'r'].forEach((s) => {
+    J[s + 'Sh'] = P('upperarm_' + s); J[s + 'El'] = P('lowerarm_' + s); J[s + 'Wr'] = P('hand_' + s);
+    J[s + 'Hip'] = P('thigh_' + s); J[s + 'Knee'] = P('calf_' + s); J[s + 'Ank'] = P('foot_' + s);
+  });
+  const head = P('head').add(new THREE.Vector3(0, 0.09, 0).applyQuaternion(rig.B.head.getWorldQuaternion(new THREE.Quaternion())));
+  const face = new THREE.Vector3(0, 0, 1).applyQuaternion(rig.rest.head.wq.clone().invert()).applyQuaternion(rig.B.head.getWorldQuaternion(new THREE.Quaternion()));
+  J.nose = head.clone().addScaledVector(face, 0.1);
+  return { J, head, fwd: face };
+};
 
 export const has3DPose = (id) => !!W3D[id];
 const GOLD = '#f5b70a';
 
 // ---------- 관절 정리 ----------
 const SWAP = (k) => (k[0] === 'l' ? 'r' + k.slice(1) : k[0] === 'r' ? 'l' + k.slice(1) : k);
-const joints = (id, view) => {
+export const joints = (id, view) => {
   const raw = W3D[id];
   const J = {}; const V = {};
   Object.entries(raw).forEach(([k, [x, y, z, v]]) => {
@@ -252,6 +288,7 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     requestAnimationFrame(loop);
     return () => {
       alive = false; ro.disconnect(); ctl.dispose(); el.removeEventListener('wheel', wheel, { capture: true });
+      const b = api.current.body; if (b?.userData.model) b.remove(b.userData.model);
       scene.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); });
       renderer.dispose(); el.removeChild(renderer.domElement);
     };
@@ -264,22 +301,51 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     a.ctl.target.copy(t); a.cam.position.set(p[0], h * p[1] + (v === 'top' ? 0 : 0.35), p[2]); a.ctl.update();
   };
 
-  // 포즈가 바뀌면 인형 새로 세우기
+  // 포즈가 바뀌면 모형 다시 세우기
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    const a = api.current; if (!a.scene || !W3D[id]) return;
-    if (a.body) { a.scene.remove(a.body); a.body.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); }); }
-    if (a.marks) { a.scene.remove(a.marks); }
+    const a = api.current; if (!a.scene || !W3D[id]) return undefined;
+    let stale = false;
+    const clear = () => {
+      if (a.body) {
+        a.scene.remove(a.body);
+        // 받아 둔 실제 모형은 다음에 다시 쓰니 지우지 않는다
+        if (!a.body.userData.model) a.body.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); });
+        else a.body.remove(a.body.userData.model);
+      }
+      a.body = null;
+    };
+    const place = (root, mk, model) => {
+      clear();
+      if (model) root.userData.model = model;
+      a.scene.add(root); a.body = root; a.mk = mk; mk.visible = marks;
+      go('judge');
+    };
     const { J, fwd, head } = joints(id, view);
-    const body = buildBody(J, female);
-    // 몸이 무대 가운데에 서도록
-    const hipM = J.lHip.clone().add(J.rHip).multiplyScalar(0.5);
-    const root = new THREE.Group(); root.add(body);
-    const mk = buildMarks(J, fwd, head); root.add(mk);
-    root.position.set(-hipM.x, 0, -hipM.z);
-    const bb = new THREE.Box3().setFromObject(body); root.userData.h = bb.max.y;
-    a.scene.add(root); a.body = root; a.marks = null; a.mk = mk;
-    mk.visible = marks;
-    go('judge');
+    setLoading(true);
+    loadModel(female).then(({ root: model, rig }) => {
+      if (stale) return;
+      // 보디빌딩·클래식은 주먹, 피지크·비키니·피규어·웰니스는 손을 펴거나 살짝 쥔다
+      applyPose(rig, J, model, { fist: /^(bb|cl)_/.test(id) ? 1 : 0.3 });
+      const pel = rig.B.pelvis.getWorldPosition(new THREE.Vector3());
+      const r = rigJoints(rig);
+      const root = new THREE.Group(); root.add(model);
+      const mk = buildMarks(r.J, r.fwd, r.head); root.add(mk);
+      root.position.set(-pel.x, 0, -pel.z);
+      root.userData.h = rig.B.head.getWorldPosition(new THREE.Vector3()).y + 0.12;
+      place(root, mk, model); setLoading(false);
+    }).catch(() => {
+      if (stale) return;
+      // 모형을 못 받으면 예전 인형으로
+      const body = buildBody(J, female);
+      const hipM = J.lHip.clone().add(J.rHip).multiplyScalar(0.5);
+      const root = new THREE.Group(); root.add(body);
+      const mk = buildMarks(J, fwd, head); root.add(mk);
+      root.position.set(-hipM.x, 0, -hipM.z);
+      root.userData.h = new THREE.Box3().setFromObject(body).max.y;
+      place(root, mk, null); setLoading(false);
+    });
+    return () => { stale = true; };
   }, [id, view, female]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (api.current.mk) api.current.mk.visible = marks; }, [marks]);
@@ -290,6 +356,7 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
   return (
     <div className="relative" style={{ height }}>
       <div ref={box} className="w-full h-full" />
+      {loading && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="text-[11px] font-bold text-neutral-300 bg-black/50 px-3 py-1.5 rounded-full">3D 선수 모형 불러오는 중…</span></div>}
       <div className="absolute top-3 left-3 right-3 flex justify-between items-start pointer-events-none">
         <span className="text-[10px] font-bold text-neutral-400 bg-black/40 px-2 py-1 rounded-md">드래그로 돌리기 · 두 손가락 확대</span>
         <div className="flex gap-1 pointer-events-auto">

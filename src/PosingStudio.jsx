@@ -207,7 +207,7 @@ const PoseScreen = ({ entry, division, profile, rec, onPractice, initialMode }) 
           <p className="text-xs font-bold text-emerald-300 leading-relaxed mt-1.5"><b className="text-emerald-500">고치는 법 </b>{m.fix}</p>
         </Dark>
       )}
-      {mode === '3d' && <p className="text-[10px] font-bold text-neutral-500 mt-2 leading-relaxed">GPT 포즈 그림에서 AI(MediaPipe)가 관절의 3D 위치를 읽어 세운 인형이에요. 금색 호는 실제 3D 관절 각도, 파란 점선은 시선 방향이에요. 깊이(앞뒤)는 추정값이라 조금 다를 수 있어요.</p>}
+      {mode === '3d' && <p className="text-[10px] font-bold text-neutral-500 mt-2 leading-relaxed">포즈 그림에서 AI(MediaPipe)가 읽은 관절 3D 위치대로 실제 사람 3D 모형(MakeHuman, CC0)을 세웠어요. 금색 호는 3D 관절 각도, 파란 점선은 시선 방향이에요. 깊이(앞뒤)는 추정값이라 조금 다를 수 있어요.</p>}
       {mode === 'angle' && <p className="text-[10px] font-bold text-neutral-500 mt-2 leading-relaxed">실사 그림에서 관절 위치를 AI(MediaPipe)로 읽어 잰 2D 각도예요. 카메라 각도에 따라 ±5° 정도 달라질 수 있어요.</p>}
 
       {/* 각도 카드 */}
