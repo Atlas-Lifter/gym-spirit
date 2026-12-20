@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import './index.css';
 const root = createRoot(document.getElementById('root'));
 // 개발 서버에서 ?bossgallery 로 열면 레이드 보스 그림 모음 (배포본에는 포함되지 않음)
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('bossgallery')) {
