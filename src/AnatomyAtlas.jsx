@@ -41,6 +41,9 @@ const Crop = ({ src, box, onError, className = '' }) => {
 };
 // 앱 전체의 남·여 그림 선택
 const GenderCtx = createContext('male');
+const Atlas3D = React.lazy(() => import('./Atlas3D.jsx'));
+const NO_3D = new Set(['lats', 'multifidus', 'ql', 'rectus_abd', 'int_oblique', 'transversus']);
+let lastView = 'zoom'; // 다음 근육을 열 때도 같은 보기 유지
 const zoomOf = (m, g) => (g === 'female' && ATLAS_ZOOM_F[m.id]) || ATLAS_ZOOM[m.id] || ZOOM[m.side][m.region] || [20, 20, 60];
 
 // 근육 그림: 전신 또는 확대. 그림이 없으면 기본 근육 지도로 대신
@@ -133,7 +136,9 @@ const MuscleRow = ({ id, store, onOpen }) => {
 // ---------------- 근육 상세 ----------------
 const MuscleDetail = ({ id, gender, store, setStore, onOpen, onGuide, sets }) => {
   const m = MUSCLE_BY_ID[id];
-  const [zoom, setZoom] = useState(true);
+  const [view, setViewRaw] = useState(lastView === '3d' && NO_3D.has(id) ? 'zoom' : lastView);
+  const setView = (v) => { lastView = v; setViewRaw(v); };
+  const zoom = view === 'zoom';
   useEffect(() => { setStore(p => (p.seen.includes(id) ? {} : { seen: [...p.seen, id] })); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const marked = store.marks.includes(id);
   const same = MUSCLES.filter(x => x.region === m.region);
@@ -144,8 +149,10 @@ const MuscleDetail = ({ id, gender, store, setStore, onOpen, onGuide, sets }) =>
   return (
     <div className="animate-fade-in">
       <div className="relative -mx-5 -mt-3 bg-gradient-to-b from-stone-100 via-stone-50 to-[#f6f7fb] pt-3 pb-2">
-        <div className={`${zoom ? 'w-[78%]' : 'h-[400px] w-full'} mx-auto`}><MusclePic id={id} zoom={zoom} gender={gender} /></div>
-        <div className="absolute top-3 left-4 flex bg-white/90 backdrop-blur p-0.5 rounded-lg shadow-sm">{[[true, '확대'], [false, '전신']].map(([z, l]) => <button key={l} onClick={() => setZoom(z)} className={`px-2.5 py-1 rounded-md text-[11px] font-black ${zoom === z ? 'bg-neutral-900 text-white' : 'text-neutral-500'}`}>{l}</button>)}</div>
+        {view === '3d'
+          ? <React.Suspense fallback={<div className="h-[420px] flex items-center justify-center text-xs font-black text-neutral-400">3D 준비 중…</div>}><Atlas3D id={id} side={m.side} height={420} onPick={(n) => n !== id && onOpen(n)} /></React.Suspense>
+          : <div className={`${zoom ? 'w-[78%]' : 'h-[400px] w-full'} mx-auto`}><MusclePic id={id} zoom={zoom} gender={gender} /></div>}
+        <div className="absolute top-3 left-4 flex bg-white/90 backdrop-blur p-0.5 rounded-lg shadow-sm">{[['zoom', '확대'], ['full', '전신'], ...(NO_3D.has(id) ? [] : [['3d', '3D']])].map(([v, l]) => <button key={v} onClick={() => setView(v)} className={`px-2.5 py-1 rounded-md text-[11px] font-black ${view === v ? (v === '3d' ? 'bg-rose-500 text-white' : 'bg-neutral-900 text-white') : 'text-neutral-500'}`}>{l}</button>)}</div>
         <button onClick={() => setStore(p => ({ marks: toggle(p.marks, id) }))} aria-label="즐겨찾기" className="absolute top-3 right-4 p-2 bg-white/90 rounded-full shadow-sm active:scale-90"><Star className={`w-4 h-4 ${marked ? 'text-amber-400 fill-amber-400' : 'text-neutral-400'}`} /></button>
       </div>
       <div className="flex items-center gap-1.5 mt-2">
