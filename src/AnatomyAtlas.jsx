@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, ChevronRight, ChevronLeft, Search, Brain, Activity, Dumbbell, Flame, Sparkles, Home, BookOpen, GraduationCap, User, Star, Check, RotateCcw, Layers, Map as MapIcon, Trophy } from 'lucide-react';
+import { useAppInApp } from './lib/appInApp.js';
+import { X, ChevronRight, ChevronLeft, Search, Brain, Activity, Dumbbell, Flame, Sparkles, Home, BookOpen, GraduationCap, User, Star, Check, RotateCcw, Layers, Map as MapIcon, Trophy, ScanLine } from 'lucide-react';
 import { BodyFigure } from './components/BodyMap.jsx';
 import { ATLAS, JOINTS, MOVES, EX_MOVES, ROLE, analyzeMoves } from './data/muscleAtlas.js';
 import { MUSCLES, MUSCLE_BY_ID, REGIONS, ZOOM, JOINT_ROM, PLANES, GLOSSARY, atlasImg, atlasThumb, atlasBase } from './data/atlasMuscles.js';
@@ -231,7 +232,7 @@ const HomeTab = ({ store, onOpen, go }) => {
     <div>
       <div className="relative">
         <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="근육·부위·신경 검색 (예: 회전근개, 둔근, 요골신경)" className="w-full pl-10 pr-3 py-3 rounded-2xl bg-white border border-neutral-200 text-sm font-bold outline-none focus:ring-2 focus:ring-rose-400" />
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="근육·부위·신경 검색" className="w-full pl-10 pr-3 py-3 rounded-2xl bg-white border border-neutral-200 text-sm font-bold outline-none focus:ring-2 focus:ring-rose-400" />
       </div>
       {q.trim() ? (
         <Card className="mt-3 px-2 py-1">{hits.length ? hits.map(m => <MuscleRow key={m.id} id={m.id} store={store} onOpen={onOpen} />) : <div className="text-center text-xs font-bold text-neutral-400 py-6">찾는 근육이 없어요</div>}</Card>
@@ -268,6 +269,13 @@ const HomeTab = ({ store, onOpen, go }) => {
             </button>
           );
         })}</div>
+
+        {/* 3D 인체 모형 바로 열기 */}
+        <button onClick={() => { lastView = '3d'; onOpen(NO_3D.has(today.id) ? 'delt_lat' : today.id); }} className="w-full mt-5 flex items-center gap-3 rounded-2xl p-3.5 text-left bg-gradient-to-r from-rose-600 to-red-700 text-white shadow-sm shadow-rose-200 active:scale-[0.99] transition-transform">
+          <div className="w-11 h-11 flex-shrink-0 rounded-xl bg-white/15 flex items-center justify-center"><ScanLine className="w-6 h-6" /></div>
+          <div className="flex-1 min-w-0"><div className="text-sm font-black">3D 인체 모형</div><div className="text-[10px] font-bold text-rose-100 leading-snug">실제 인체 데이터로 근육 44개를 360° 돌려 보고, 겉 근육을 걷어 깊은 근육까지</div></div>
+          <ChevronRight className="w-5 h-5 text-white/70" />
+        </button>
 
         <H>도구</H>
         <div className="grid grid-cols-2 gap-2">{tools.map(([tab, sub, l, d, Icon, g]) => (
@@ -680,12 +688,12 @@ const MeTab = ({ gender, sets, onOpen }) => {
 
 // ---------------- 앱 껍데기 ----------------
 const NAV = [['home', '홈', Home], ['muscles', '근육 사전', BookOpen], ['analysis', '분석', Activity], ['learn', '학습', GraduationCap], ['me', '내 몸', User]];
-const AtlasApp = ({ onClose, gender: g0, workouts, initial }) => {
+export const AtlasApp = ({ onClose, gender: g0, workouts, initial }) => {
   const { setGuideExerciseId } = useApp() || {};
   const [tab, setTab] = useState(initial?.tab || 'home');
   const [sub, setSub] = useState(initial?.sub || null);
   const [region, setRegion] = useState('all');
-  const [stack, setStack] = useState([]);
+  const [stack, setStack] = useState(() => { if (initial?.view) lastView = initial.view; return initial?.muscle ? [initial.muscle] : []; });
   const [gender, setGender] = useState(g0 === 'female' ? 'female' : 'male');
   const [store, setStore] = useStore();
   const sets = useWeekSets(workouts);
@@ -698,9 +706,15 @@ const AtlasApp = ({ onClose, gender: g0, workouts, initial }) => {
   const aSub = sub && ['move', 'ex', 'pose'].includes(sub) ? sub : 'move';
   const lSub = sub && ['cards', 'quiz', 'rom', 'terms'].includes(sub) ? sub : 'cards';
   const showGender = !(tab === 'analysis' && aSub === 'pose' && !muscle);
+  // 휴대폰 뒤로 가기: 근육 상세 → 목록 → 홈 → 앱 닫기
+  const { close, shellClass } = useAppInApp(onClose, () => {
+    if (stack.length) { setStack(s => s.slice(0, -1)); return true; }
+    if (tab !== 'home') { go('home'); return true; }
+    return false;
+  });
   const title = muscle ? MUSCLE_BY_ID[muscle].name : NAV.find(n => n[0] === tab)[1];
   return createPortal(
-    <GenderCtx.Provider value={gender}><div className="fixed inset-0 z-[90] bg-[#f6f7fb] text-neutral-900 flex flex-col animate-fade-in">
+    <GenderCtx.Provider value={gender}><div className={`fixed inset-0 z-[90] bg-[#f6f7fb] text-neutral-900 flex flex-col ${shellClass}`}>
       <div className="flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2.5 bg-white/90 backdrop-blur border-b border-neutral-100">
         {muscle ? <button onClick={() => setStack(s => s.slice(0, -1))} aria-label="뒤로" className="p-1.5 -ml-1 rounded-full active:bg-neutral-100"><ChevronLeft className="w-6 h-6" /></button>
           : <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center shadow-sm"><Activity className="w-5 h-5 text-white" /></div>}
@@ -709,9 +723,9 @@ const AtlasApp = ({ onClose, gender: g0, workouts, initial }) => {
           <div className="text-[17px] font-black tracking-tight truncate leading-tight mt-0.5">{tab === 'home' && !muscle ? '해부학 아틀라스' : title}</div>
         </div>
         {showGender && <div className="flex bg-neutral-100 p-0.5 rounded-lg">{[['male', '남'], ['female', '여']].map(([k, l]) => <button key={k} onClick={() => setGender(k)} className={`px-2.5 py-1 rounded-md text-[11px] font-black ${gender === k ? 'bg-white shadow-sm' : 'text-neutral-400'}`}>{l}</button>)}</div>}
-        <button onClick={onClose} aria-label="닫기" className="p-2 bg-neutral-100 rounded-full active:scale-90"><X className="w-5 h-5 text-neutral-500" /></button>
+        <button onClick={close} aria-label="닫기" className="p-2 bg-neutral-100 rounded-full active:scale-90"><X className="w-5 h-5 text-neutral-500" /></button>
       </div>
-      <div ref={scroller} className="flex-1 overflow-y-auto px-5 pt-3 pb-8">
+      <div ref={scroller} className="flex-1 overflow-y-auto aia-scroll px-5 pt-3 pb-8">
         {muscle ? <MuscleDetail key={muscle} id={muscle} gender={gender} store={store} setStore={setStore} onOpen={open} onGuide={guide} sets={sets} />
           : tab === 'home' ? <HomeTab store={store} onOpen={open} go={go} />
           : tab === 'muscles' ? <MusclesTab store={store} onOpen={open} region={region} setRegion={setRegion} gender={gender} />

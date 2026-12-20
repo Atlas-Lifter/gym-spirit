@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAppInApp } from './lib/appInApp.js';
 import { X, ChevronLeft, ChevronRight, Trophy, Lightbulb, AlertTriangle, Camera, Play, Pause, RotateCcw, Eye, Ruler, Volume2, VolumeX, Timer, Layers, ScanLine, Sparkles } from 'lucide-react';
 import { PosingFigure, GROUPS } from './posingFigure.jsx';
 import { POSES, DIVISIONS } from './posingData.js';
 import { Posing3D } from './Posing3D.jsx';
+const PoseStage3D = React.lazy(() => import('./PoseStage3D.jsx'));
 import { STEP_READY } from './data/stepReady.js';
 import { MISTAKES, misImg } from './data/posingMistakes.js';
 import { refPoints, jointAngles, bodyLines, JOINTS, REGIONS, regionBox, livePoints, compare, feedbackOf } from './lib/poseGeometry.js';
@@ -111,11 +113,11 @@ const PhotoView = ({ id, box, groups, lines, onError, src }) => {
 
 // ---------------- 포즈 상세 ----------------
 const MODES = [['photo', '완성', Sparkles], ['angle', '각도', Ruler], ['steps', '단계', Layers], ['mistake', '실수', AlertTriangle], ['3d', '3D', ScanLine]];
-const PoseScreen = ({ entry, division, profile, rec, onPractice }) => {
+const PoseScreen = ({ entry, division, profile, rec, onPractice, initialMode }) => {
   const id = entry.id;
   const pose = POSES[id];
   const P = useMemo(() => refPoints(id), [id]);
-  const [mode, setMode] = useState('angle');
+  const [mode, setMode] = useState(initialMode || 'angle');
   const [show, setShow] = useState(['arms', 'pelvis', 'legs', 'torso']);
   const [step, setStep] = useState(0);
   const [region, setRegion] = useState('arms');
@@ -179,7 +181,9 @@ const PoseScreen = ({ entry, division, profile, rec, onPractice }) => {
           </div>
           <div className="flex gap-1.5 px-3 pb-3 overflow-x-auto hide-scrollbar">{misList.map((x, i) => <Chip key={i} on={mis === i} onClick={() => setMis(i)}>{x.t}</Chip>)}</div>
         </> : <div className="h-40 flex items-center justify-center text-xs font-bold text-neutral-500">준비 중</div>)}
-        {mode === '3d' && <div className="h-[470px]">{canWebGL ? <Posing3D pose={pose} profile={profile} /> : <PosingFigure pose={pose} />}</div>}
+        {mode === '3d' && <div className="h-[470px] bg-[radial-gradient(ellipse_at_50%_20%,#2a2116_0%,#0a0a0a_70%)]">{canWebGL
+          ? <React.Suspense fallback={<div className="h-full flex items-center justify-center text-xs font-black text-neutral-500">3D 무대 준비 중…</div>}><PoseStage3D id={id} view={pose.view} female={division.gender === 'female'} /></React.Suspense>
+          : <PosingFigure pose={pose} />}</div>}
       </div>
 
       {/* 모드별 설명 */}
@@ -203,6 +207,7 @@ const PoseScreen = ({ entry, division, profile, rec, onPractice }) => {
           <p className="text-xs font-bold text-emerald-300 leading-relaxed mt-1.5"><b className="text-emerald-500">고치는 법 </b>{m.fix}</p>
         </Dark>
       )}
+      {mode === '3d' && <p className="text-[10px] font-bold text-neutral-500 mt-2 leading-relaxed">GPT 포즈 그림에서 AI(MediaPipe)가 관절의 3D 위치를 읽어 세운 인형이에요. 금색 호는 실제 3D 관절 각도, 파란 점선은 시선 방향이에요. 깊이(앞뒤)는 추정값이라 조금 다를 수 있어요.</p>}
       {mode === 'angle' && <p className="text-[10px] font-bold text-neutral-500 mt-2 leading-relaxed">실사 그림에서 관절 위치를 AI(MediaPipe)로 읽어 잰 2D 각도예요. 카메라 각도에 따라 ±5° 정도 달라질 수 있어요.</p>}
 
       {/* 각도 카드 */}
@@ -494,7 +499,7 @@ const PoseGrid = ({ division, rec, onPick }) => (
 
 // ---------------- 앱 껍데기 ----------------
 const NAV = [['poses', '포즈', Layers], ['practice', '연습', Camera], ['stage', '무대', Timer], ['records', '기록', Trophy]];
-const StudioApp = ({ onClose, profile, initial }) => {
+export const StudioApp = ({ onClose, profile, initial }) => {
   const [tab, setTab] = useState(initial?.tab || 'poses');
   const [open, setOpen] = useState(initial?.entry || null);
   const [practice, setPractice] = useState(null);
@@ -506,9 +511,16 @@ const StudioApp = ({ onClose, profile, initial }) => {
   const divOf = (id) => (division.poses.some(p => p.id === id) ? division : DIVISIONS.find(d => d.poses.some(p => p.id === id)));
   const entryOf = (id) => divOf(id).poses.find(p => p.id === id);
   const back = open || practice;
+  // 휴대폰 뒤로 가기: 연습·포즈 상세 → 목록 → 포즈 탭 → 앱 닫기
+  const { close, shellClass } = useAppInApp(onClose, () => {
+    if (practice) { setPractice(null); return true; }
+    if (open) { setOpen(null); return true; }
+    if (tab !== 'poses') { setTab('poses'); return true; }
+    return false;
+  });
   const title = open ? POSES[open.id].name : practice ? `연습 · ${POSES[practice.id].name}` : NAV.find(n => n[0] === tab)[1];
   return createPortal(
-    <div className="fixed inset-0 z-[90] bg-neutral-950 text-white flex flex-col animate-fade-in">
+    <div className={`fixed inset-0 z-[90] bg-neutral-950 text-white flex flex-col ${shellClass}`}>
       <div className="flex items-center gap-2 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2.5 border-b border-white/10 bg-neutral-950/95 backdrop-blur">
         {back ? <button onClick={() => (practice ? setPractice(null) : setOpen(null))} aria-label="뒤로" className="p-1.5 -ml-1 rounded-full active:bg-white/10"><ChevronLeft className="w-6 h-6" /></button>
           : <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${GOLD}, #b45309)` }}><Trophy className="w-5 h-5 text-neutral-950" /></div>}
@@ -516,11 +528,11 @@ const StudioApp = ({ onClose, profile, initial }) => {
           <div className="text-[10px] font-black tracking-widest leading-none" style={{ color: GOLD }}>POSING STUDIO</div>
           <div className="text-[17px] font-black tracking-tight truncate leading-tight mt-0.5">{tab === 'poses' && !back ? '대회 규정포즈' : title}</div>
         </div>
-        <button onClick={onClose} aria-label="닫기" className="p-2 bg-white/10 rounded-full active:scale-90"><X className="w-5 h-5 text-neutral-300" /></button>
+        <button onClick={close} aria-label="닫기" className="p-2 bg-white/10 rounded-full active:scale-90"><X className="w-5 h-5 text-neutral-300" /></button>
       </div>
-      <div ref={scroller} className="flex-1 overflow-y-auto px-5 pt-3 pb-10">
+      <div ref={scroller} className="flex-1 overflow-y-auto aia-scroll px-5 pt-3 pb-10">
         {practice ? <PoseMirror key={practice.id} entry={practice} rec={rec} setRec={setRec} />
-          : open ? <PoseScreen key={open.id} entry={open} division={divOf(open.id)} profile={profile} rec={rec} onPractice={(e) => setPractice(e)} />
+          : open ? <PoseScreen key={open.id} initialMode={initial?.mode} entry={open} division={divOf(open.id)} profile={profile} rec={rec} onPractice={(e) => setPractice(e)} />
           : tab === 'poses' ? <>
             {picker}
             <Dark className="p-3 mt-2">
