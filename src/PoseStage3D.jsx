@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { W3D } from './data/pose3dData.js';
-import { prepareRig, applyPose } from './lib/poseRig.js';
+import { prepareRig, applyPose, captureBreath, breathe } from './lib/poseRig.js';
 import { dressModel, stageLights } from './lib/bodyLook.js';
 
 // 실제 사람 모형: 성별마다 한 번만 받아 두고 다시 쓴다
@@ -15,9 +15,9 @@ const MODEL = {};
 const loadModel = (female) => {
   const key = female ? 'female' : 'male';
   if (!MODEL[key]) {
-    // 모형은 Draco 로 압축돼 있다(남 0.6MB·여 0.8MB). 해독기는 /draco/ 에 둔다
+    // 모형은 Draco 로 압축돼 있다(남 1.3MB·여 1.6MB). 해독기는 /draco/ 에 둔다
     const draco = new DRACOLoader().setDecoderPath('/draco/');
-    MODEL[key] = new GLTFLoader().setDRACOLoader(draco).loadAsync(`/posing/3d/${key}.glb?v=2`).then((g) => {
+    MODEL[key] = new GLTFLoader().setDRACOLoader(draco).loadAsync(`/posing/3d/${key}.glb?v=3`).then((g) => {
       const root = g.scene;
       dressModel(root);
       return { root, rig: prepareRig(root) };
@@ -48,8 +48,10 @@ export const joints = (id, view) => {
   const raw = W3D[id];
   const J = {}; const V = {};
   Object.entries(raw).forEach(([k, [x, y, z, v]]) => {
-    // 뒤돌아선 그림은 좌우 이름을 바꾼다
-    const key = view === 'back' && k !== 'nose' ? SWAP(k) : k;
+    // 뒤돌아선 그림도 MediaPipe 가 왼쪽·오른쪽을 몸 기준으로 바르게 읽는다(왼어깨가 화면 왼쪽, 코가 귀보다 뒤).
+    // 예전엔 이름을 바꿔서 뒤 포즈가 심사위원을 보고 섰다. 혹시 거꾸로 읽힌 그림만 바로잡는다
+    const flip = view === 'back' ? raw.lSh[0] > raw.rSh[0] : view === 'front' && raw.lSh[0] < raw.rSh[0];
+    const key = flip && k !== 'nose' ? SWAP(k) : k;
     J[key] = new THREE.Vector3(x / 1000, -y / 1000, -z / 1000); V[key] = v / 9;
   });
   const minY = Math.min(J.lHeel.y, J.rHeel.y, J.lToe.y, J.rToe.y, J.lAnk.y, J.rAnk.y);
@@ -278,7 +280,14 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     ctl.autoRotateSpeed = 2.2;
     const ro = new ResizeObserver(() => { const w = el.clientWidth; renderer.setSize(w, height); cam.aspect = w / height; cam.updateProjectionMatrix(); });
     ro.observe(el);
-    const loop = () => { if (!alive) return; ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); };
+    // 숨쉬기(약 4.5초에 한 번). 움직임 줄이기 설정이면 멈춘다
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const loop = (ms) => {
+      if (!alive) return;
+      const br = api.current.breathRig;
+      if (br && !still) breathe(br, Math.sin((ms / 1000) * Math.PI * 2 / 4.5));
+      ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+    };
     api.current = { scene, cam, ctl, renderer };
     requestAnimationFrame(loop);
     return () => {
@@ -321,7 +330,9 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     loadModel(female).then(({ root: model, rig }) => {
       if (stale) return;
       // 보디빌딩·클래식은 주먹, 피지크·비키니·피규어·웰니스는 손을 펴거나 살짝 쥔다
+      a.breathRig = null;
       applyPose(rig, J, model, { fist: /^(bb|cl)_/.test(id) ? 1 : 0.3 });
+      captureBreath(rig);
       const pel = rig.B.pelvis.getWorldPosition(new THREE.Vector3());
       const r = rigJoints(rig);
       const root = new THREE.Group(); root.add(model);
@@ -329,9 +340,11 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
       root.position.set(-pel.x, 0, -pel.z);
       root.userData.h = rig.B.head.getWorldPosition(new THREE.Vector3()).y + 0.12;
       place(root, mk, model); setLoading(false);
+      a.breathRig = rig;
     }).catch(() => {
       if (stale) return;
       // 모형을 못 받으면 예전 인형으로
+      a.breathRig = null;
       const body = buildBody(J, female);
       const hipM = J.lHip.clone().add(J.rHip).multiplyScalar(0.5);
       const root = new THREE.Group(); root.add(body);

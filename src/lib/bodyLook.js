@@ -37,16 +37,16 @@ export function stageLights(scene, renderer, { shadow = true } = {}) {
   const pm = new THREE.PMREMGenerator(renderer);
   const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   pm.dispose();
-  scene.environment = env; scene.environmentIntensity = 0.32;
+  scene.environment = env; scene.environmentIntensity = 0.5;
   const lights = [];
-  lights.push(new THREE.HemisphereLight(0xfff1dc, 0x1a1410, 0.45));
-  const spot = new THREE.SpotLight(0xfff2de, 46, 9, Math.PI / 6, 0.5, 1.2);
+  lights.push(new THREE.HemisphereLight(0xfff1dc, 0x3a2a1e, 0.75));
+  const spot = new THREE.SpotLight(0xfff2de, 36, 9, Math.PI / 6, 0.5, 1.2);
   spot.position.set(0.6, 4, 2.8); spot.target.position.set(0, 1, 0);
   if (shadow) { spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.02; }
   lights.push(spot, spot.target);
   const rimL = new THREE.DirectionalLight(0xffd59a, 2.2); rimL.position.set(-3, 2.5, -2);
   const rimR = new THREE.DirectionalLight(0xffc77a, 1.6); rimR.position.set(3, 2, -2.5);
-  const fill = new THREE.DirectionalLight(0xfff6ee, 0.75); fill.position.set(0, 1.5, 4);
+  const fill = new THREE.DirectionalLight(0xfff6ee, 1.35); fill.position.set(0.3, 1.1, 4);
   lights.push(rimL, rimR, fill);
   scene.add(...lights);
   return { env, lights };

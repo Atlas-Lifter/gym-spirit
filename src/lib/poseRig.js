@@ -166,3 +166,27 @@ export function applyPose(rig, J, root, opts = {}) {
   root.position.y -= low;
   root.updateMatrixWorld(true);
 }
+
+// 숨쉬기: 포즈를 잡은 뒤의 자세를 기억해 두고, 가슴·어깨를 아주 살짝 들썩인다(머리는 제자리)
+const BREATH = ['spine_02', 'spine_03', 'clavicle_l', 'clavicle_r', 'head'];
+export function captureBreath(rig) {
+  const P = (n) => rig.B[n].getWorldPosition(v3());
+  const lat = dir(P('upperarm_r'), P('upperarm_l'));
+  const fwd = v3().crossVectors(lat, new THREE.Vector3(0, 1, 0)).normalize();
+  rig.breath = { base: Object.fromEntries(BREATH.map((n) => [n, rig.B[n].quaternion.clone()])), lat, fwd };
+}
+export function breathe(rig, s) {
+  const b = rig.breath; if (!b) return;
+  const R = new THREE.Quaternion(); const pq = new THREE.Quaternion();
+  const rot = (n, axis, ang) => {
+    const bone = rig.B[n]; bone.parent.getWorldQuaternion(pq);
+    R.setFromAxisAngle(axis, ang);
+    bone.quaternion.copy(pq.clone().invert().multiply(R).multiply(pq).multiply(b.base[n]));
+    bone.updateMatrixWorld(true);
+  };
+  rot('spine_02', b.lat, -0.006 * s);
+  rot('spine_03', b.lat, -0.007 * s);
+  rot('clavicle_l', b.fwd, 0.012 * s);
+  rot('clavicle_r', b.fwd, -0.012 * s);
+  rot('head', b.lat, 0.011 * s);
+}
