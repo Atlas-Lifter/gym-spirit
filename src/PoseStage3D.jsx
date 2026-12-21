@@ -8,16 +8,23 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { W3D } from './data/pose3dData.js';
 import { prepareRig, applyPose, captureBreath, breathe } from './lib/poseRig.js';
-import { dressModel, stageLights } from './lib/bodyLook.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { dressModel, stageLights, setFlex, getFlex, flexNormal } from './lib/bodyLook.js';
+
+// 힘을 주는 포즈(더블 바이셉스·랫 스프레드·사이드 체스트·복근 등)는 근육이 부풀어 오른다
+const FLEXED = /_(fdb|bdb|fls|bls|side_chest|side_tri|abs|mm|vacuum)$/;
 
 // 실제 사람 모형: 성별마다 한 번만 받아 두고 다시 쓴다
 const MODEL = {};
 const loadModel = (female) => {
   const key = female ? 'female' : 'male';
   if (!MODEL[key]) {
-    // 모형은 Draco 로 압축돼 있다(남 1.3MB·여 1.6MB). 해독기는 /draco/ 에 둔다
+    // 모형은 Draco 로 압축돼 있다(남 1.5MB·여 1.8MB). 해독기는 /draco/ 에 둔다
     const draco = new DRACOLoader().setDecoderPath('/draco/');
-    MODEL[key] = new GLTFLoader().setDRACOLoader(draco).loadAsync(`/posing/3d/${key}.glb?v=3`).then((g) => {
+    MODEL[key] = new GLTFLoader().setDRACOLoader(draco).loadAsync(`/posing/3d/${key}.glb?v=4`).then((g) => {
       const root = g.scene;
       dressModel(root);
       return { root, rig: prepareRig(root) };
@@ -278,22 +285,54 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     const ctl = new OrbitControls(cam, renderer.domElement);
     ctl.enableDamping = true; ctl.enablePan = false; ctl.minDistance = 1.2; ctl.maxDistance = 7; ctl.maxPolarAngle = Math.PI * 0.62;
     ctl.autoRotateSpeed = 2.2;
-    const ro = new ResizeObserver(() => { const w = el.clientWidth; renderer.setSize(w, height); cam.aspect = w / height; cam.updateProjectionMatrix(); });
+    // 맞닿는 곳 그늘(GTAO): 팔과 옆구리, 손과 머리, 발과 바닥 사이. 화면이 버벅이면 저절로 끈다
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const composer = new EffectComposer(renderer, rt);
+    composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(el.clientWidth, height);
+    composer.addPass(new RenderPass(scene, cam));
+    const gtao = new GTAOPass(scene, cam, el.clientWidth, height);
+    gtao.updateGtaoMaterial({ radius: 0.14, distanceExponent: 1.5, thickness: 1, scale: 1.2, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, radiusExponent: 1, rings: 2, samples: 12 });
+    gtao.blendIntensity = 0.8;
+    // 각도 글씨·선은 그늘 계산에서 뺀다
+    const ov = gtao.overrideVisibility.bind(gtao);
+    gtao.overrideVisibility = () => { ov(); scene.traverse((o) => { if (o.isSprite || o.userData.noAO) o.visible = false; }); };
+    composer.addPass(gtao); composer.addPass(new OutputPass());
+    const fx = { on: true, avg: 1 / 60, n: 0 };
+    const ro = new ResizeObserver(() => { const w = el.clientWidth; renderer.setSize(w, height); composer.setSize(w, height); cam.aspect = w / height; cam.updateProjectionMatrix(); });
     ro.observe(el);
     // 숨쉬기(약 4.5초에 한 번). 움직임 줄이기 설정이면 멈춘다
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let last = 0;
     const loop = (ms) => {
       if (!alive) return;
-      const br = api.current.breathRig;
-      if (br && !still) breathe(br, Math.sin((ms / 1000) * Math.PI * 2 / 4.5));
-      ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+      const dt = last ? Math.min(0.25, (ms - last) / 1000) : 1 / 60; last = ms;
+      const a = api.current;
+      if (a.breathRig && !still) breathe(a.breathRig, Math.sin((ms / 1000) * Math.PI * 2 / 4.5));
+      // 근육 펌핑: 약 1초에 걸쳐 목표 힘까지
+      if (a.flexModel) {
+        const f = getFlex(a.flexModel); const t = still ? a.flexTarget : f + (a.flexTarget - f) * Math.min(1, dt * 3);
+        if (Math.abs(t - f) > 0.001) { setFlex(a.flexModel, t); flexNormal(a.flexModel, t); }
+      }
+      ctl.update();
+      if (fx.on) {
+        composer.render();
+        // 화면이 보이는 동안 평균 30fps 아래로 떨어지면 그늘 효과를 끈다
+        if (document.visibilityState === 'visible' && dt < 0.2) {
+          fx.avg = fx.avg * 0.95 + dt * 0.05; fx.n += 1;
+          if (fx.n > 120 && fx.avg > 1 / 30) fx.on = false;
+        }
+      } else renderer.render(scene, cam);
+      requestAnimationFrame(loop);
     };
-    api.current = { scene, cam, ctl, renderer };
+    api.current = { scene, cam, ctl, renderer, fx };
+    if (import.meta.env.DEV) window.__stage3d = api.current;
     requestAnimationFrame(loop);
     return () => {
       alive = false; ro.disconnect(); ctl.dispose(); el.removeEventListener('wheel', wheel, { capture: true });
       const b = api.current.body; if (b?.userData.model) b.remove(b.userData.model);
       scene.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); });
+      gtao.dispose(); composer.dispose(); rt.dispose();
       stage.env.dispose(); renderer.dispose(); el.removeChild(renderer.domElement);
     };
   }, [height]);
@@ -328,6 +367,7 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     const { J, fwd, head } = joints(id, view);
     setLoading(true);
     loadModel(female).then(({ root: model, rig }) => {
+      a.flexModel = null;
       if (stale) return;
       // 보디빌딩·클래식은 주먹, 피지크·비키니·피규어·웰니스는 손을 펴거나 살짝 쥔다
       a.breathRig = null;
@@ -341,6 +381,8 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
       root.userData.h = rig.B.head.getWorldPosition(new THREE.Vector3()).y + 0.12;
       place(root, mk, model); setLoading(false);
       a.breathRig = rig;
+      // 새 포즈마다 힘이 빠진 상태에서 시작해 서서히 펌핑
+      setFlex(model, 0); flexNormal(model, 0); a.flexModel = model; a.flexTarget = FLEXED.test(id) ? 1 : 0;
     }).catch(() => {
       if (stale) return;
       // 모형을 못 받으면 예전 인형으로
