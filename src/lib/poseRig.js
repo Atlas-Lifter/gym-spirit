@@ -37,10 +37,13 @@ export function prepareRig(root) {
     const hip = P('thigh_' + s), kn = P('calf_' + s), an = P('foot_' + s), ball = P('ball_' + s);
     const handD = dir(wr, mid(P('index_01_' + s), P('pinky_01_' + s)));
     const palm = v3().crossVectors(dir(wr, P('index_01_' + s)), dir(wr, P('pinky_01_' + s))).normalize();
-    return { up, lo, n, handD, palm, thigh: dir(hip, kn), calf: dir(kn, an), foot: dir(an, ball) };
+    return { up, lo, n, handD, palm, thigh: dir(hip, kn), calf: dir(kn, an), foot: dir(an, ball),
+      L1: sh.distanceTo(el), L2: el.distanceTo(wr) };
   };
   const R = { l: side('l'), r: side('r') };
   const lateral = dir(P('thigh_r'), P('thigh_l'));
+  // 손바닥 법선을 "몸 가운데를 보는 쪽"으로 맞춘다 (쉬는 자세에서 손바닥은 안쪽·아래)
+  ['l', 'r'].forEach((s) => { const sg = s === 'l' ? 1 : -1; R[s].palmIn = R[s].palm.clone().multiplyScalar(R[s].palm.dot(lateral) * sg > 0 ? -1 : 1); });
   const shLat = dir(P('upperarm_r'), P('upperarm_l'));
   const spineUp = dir(P('pelvis'), P('neck_01'));
   const neckUp = dir(P('neck_01'), P('head'));
@@ -79,10 +82,17 @@ export function applyPose(rig, J, root, opts = {}) {
 
   // 목·머리: 귀 가운데로 목, 코 방향으로 얼굴
   const earM = mid(J.lEar, J.rEar);
-  const neckD = dir(shM, earM).lerp(up, 0.4).normalize();
-  const face = J.nose.clone().sub(earM); face.y = (face.y + 0.035) * 0.5; // 코는 원래 귀보다 조금 아래에 있다
+  const neckD = dir(shM, earM).lerp(up, 0.6).normalize();
+  // 얼굴: 좌우로 돌린 방향은 그림대로, 위아래는 거의 수평(선수는 심사위원을 본다)
+  // 머리는 가슴 정면에서 ±80° 안에서만 돈다. 뒤돌아선 그림은 코 방향이 거꾸로 읽히기도 해서 뒤집어 준다
+  const cf = new THREE.Vector3(0, 0, 1).applyQuaternion(qChest); cf.y = 0; cf.normalize();
+  const fh = J.nose.clone().sub(earM); fh.y = 0;
+  let yaw = fh.lengthSq() < 1e-6 ? 0 : Math.atan2(cf.clone().cross(fh.normalize()).y, cf.dot(fh));
+  if (Math.abs(yaw) > Math.PI * 0.55) yaw = yaw > 0 ? yaw - Math.PI : yaw + Math.PI;
+  yaw = Math.max(-1.4, Math.min(1.4, yaw));
+  const face = cf.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); face.y = 0.04; face.normalize();
   const restFace = new THREE.Vector3(0, 0, 1);
-  const qHead = frameDelta(rig.neckUp, restFace, neckD, face.lengthSq() > 1e-6 ? face.normalize() : restFace);
+  const qHead = frameDelta(rig.neckUp, restFace, neckD, face);
   setWorld(rig, 'neck_01', qChest.clone().slerp(qHead, 0.5));
   setWorld(rig, 'head', qHead);
 
@@ -96,6 +106,26 @@ export function applyPose(rig, J, root, opts = {}) {
     const nFallback = R.n.clone().applyQuaternion(qMinU);
     const bend = n.length();
     n = bend > 0.25 ? n.normalize() : n.normalize().multiplyScalar(bend / 0.25).add(nFallback.multiplyScalar(1 - bend / 0.25)).normalize();
+    if (J.behind?.[s]) {
+      // 머리 뒤로 깍지 낀 손: 모형의 뒤통수에 손목이 닿도록 팔 두 마디를 푼다(2관절 IK)
+      const sg = s === 'l' ? 1 : -1;
+      const hp = rig.B.head.getWorldPosition(v3());
+      const upH = new THREE.Vector3(0, 1, 0).applyQuaternion(qHead), fwdH = new THREE.Vector3(0, 0, 1).applyQuaternion(qHead);
+      const latH = rig.lateral.clone().applyQuaternion(qHead);
+      const T = hp.clone().addScaledVector(upH, 0.075).addScaledVector(fwdH, -0.135).addScaledVector(latH, sg * 0.09);
+      const S = rig.B['upperarm_' + s].getWorldPosition(v3());
+      const pole = upH.clone().multiplyScalar(0.5).addScaledVector(latH, sg).addScaledVector(fwdH, 0.15);
+      const d = T.clone().sub(S); const len = Math.min(Math.max(d.length(), Math.abs(R.L1 - R.L2) + 1e-3), (R.L1 + R.L2) * 0.999); d.normalize();
+      const a = Math.acos(Math.min(1, Math.max(-1, (R.L1 * R.L1 + len * len - R.L2 * R.L2) / (2 * R.L1 * len))));
+      const perp = pole.addScaledVector(d, -pole.dot(d)).normalize();
+      const E = S.clone().addScaledVector(d, Math.cos(a) * R.L1).addScaledVector(perp, Math.sin(a) * R.L1);
+      const W = S.clone().addScaledVector(d, len);
+      const uu = dir(S, E), ll = dir(E, W), nn = v3().crossVectors(uu, ll).normalize();
+      setWorld(rig, 'upperarm_' + s, frameDelta(R.up, R.n, uu, nn));
+      setWorld(rig, 'lowerarm_' + s, frameDelta(R.lo, R.n, ll, nn));
+      const hD = latH.clone().multiplyScalar(-sg).addScaledVector(upH, 0.35).normalize();
+      setWorld(rig, 'hand_' + s, frameDelta(R.handD, R.palmIn, hD, fwdH));
+    } else {
     const qU = frameDelta(R.up, R.n, u, n);
     setWorld(rig, 'upperarm_' + s, qU);
     setWorld(rig, 'lowerarm_' + s, frameDelta(R.lo, R.n, lo, n));
@@ -105,6 +135,7 @@ export function applyPose(rig, J, root, opts = {}) {
     const qLo = frameDelta(R.lo, R.n, lo, n);
     const palmT = palm.lengthSq() > 1e-6 ? palm.normalize() : R.palm.clone().applyQuaternion(qLo);
     setWorld(rig, 'hand_' + s, frameDelta(R.handD, R.palm, hD.lengthSq() > 0.5 ? hD : lo, palmT));
+    }
 
     // 다리: 무릎은 발끝 쪽을 향한다
     const Hp = J[s + 'Hip'], Kn = J[s + 'Knee'], An = J[s + 'Ank'], Toe = J[s + 'Toe'], Heel = J[s + 'Heel'];
@@ -123,8 +154,9 @@ export function applyPose(rig, J, root, opts = {}) {
   const fist = opts.fist ?? 1;
   const curl = (n, a) => { const b = rig.B[n]; if (!b) return; b.quaternion.copy(rig.rest[n].q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a)); };
   ['l', 'r'].forEach(s => {
-    ['index', 'middle', 'ring', 'pinky'].forEach(f => ['01', '02', '03'].forEach(k => curl(`${f}_${k}_${s}`, 1.2 * fist)));
-    ['02', '03'].forEach(k => curl(`thumb_${k}_${s}`, 0.7 * fist));
+    const fs = J.behind?.[s] ? 0.55 : fist; // 깍지 낀 손은 반쯤 굽힌다
+    ['index', 'middle', 'ring', 'pinky'].forEach(f => ['01', '02', '03'].forEach(k => curl(`${f}_${k}_${s}`, 1.2 * fs)));
+    ['02', '03'].forEach(k => curl(`thumb_${k}_${s}`, 0.7 * fs));
   });
 
   // 발이 바닥에 닿게

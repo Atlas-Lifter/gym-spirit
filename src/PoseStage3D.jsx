@@ -5,23 +5,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { W3D } from './data/pose3dData.js';
 import { prepareRig, applyPose } from './lib/poseRig.js';
+import { dressModel, stageLights } from './lib/bodyLook.js';
 
 // 실제 사람 모형: 성별마다 한 번만 받아 두고 다시 쓴다
 const MODEL = {};
 const loadModel = (female) => {
   const key = female ? 'female' : 'male';
   if (!MODEL[key]) {
-    MODEL[key] = new GLTFLoader().loadAsync(`/posing/3d/${key}.glb`).then((g) => {
+    // 모형은 Draco 로 압축돼 있다(남 0.6MB·여 0.8MB). 해독기는 /draco/ 에 둔다
+    const draco = new DRACOLoader().setDecoderPath('/draco/');
+    MODEL[key] = new GLTFLoader().setDRACOLoader(draco).loadAsync(`/posing/3d/${key}.glb?v=2`).then((g) => {
       const root = g.scene;
-      root.traverse((o) => {
-        if (!o.isMesh) return;
-        o.castShadow = true; o.frustumCulled = false;
-        const m = o.material; const isBody = m.name.startsWith('Human.body');
-        m.transparent = false; m.depthWrite = true; m.alphaTest = isBody ? 0 : 0.3;
-        if (isBody) { m.side = THREE.FrontSide; m.roughness = 0.62; }
-      });
+      dressModel(root);
       return { root, rig: prepareRig(root) };
     }).catch((e) => { delete MODEL[key]; throw e; });
   }
@@ -61,8 +59,11 @@ export const joints = (id, view) => {
   const left = J.lSh.clone().sub(J.rSh).normalize();
   const fwd = new THREE.Vector3().crossVectors(left, up).normalize();
   const head = J.lEar.clone().add(J.rEar).multiplyScalar(0.5);
+  const behind = {};
+  Object.defineProperty(J, 'behind', { value: behind, enumerable: false });
   ['l', 'r'].forEach(s => {
     if (V[s + 'Wr'] < 0.3 && J[s + 'El'].y > J[s + 'Sh'].y) {
+      behind[s] = true;
       const side = s === 'l' ? 1 : -1;
       const p = head.clone().addScaledVector(fwd, -0.1).addScaledVector(left, side * 0.04);
       ['Wr', 'Idx', 'Pinky', 'Thumb'].forEach(n => J[s + n].copy(p));
@@ -258,14 +259,8 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
     el.addEventListener('wheel', wheel, { capture: true });
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(32, el.clientWidth / height, 0.05, 30);
-    // 무대 조명: 위 스포트 + 양옆 금빛 테두리 + 은은한 바닥빛
-    scene.add(new THREE.HemisphereLight(0xfff1dc, 0x1a1410, 0.55));
-    const spot = new THREE.SpotLight(0xfff4e0, 38, 8, Math.PI / 6, 0.45, 1.2);
-    spot.position.set(0.6, 4, 2.6); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004;
-    spot.target.position.set(0, 0.9, 0); scene.add(spot, spot.target);
-    const rimL = new THREE.DirectionalLight(0xffc56b, 1.5); rimL.position.set(-3, 2.5, -2); scene.add(rimL);
-    const rimR = new THREE.DirectionalLight(0xffb84d, 1.1); rimR.position.set(3, 2, -2.5); scene.add(rimR);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.55); fill.position.set(0, 1.5, 4); scene.add(fill);
+    // 무대 조명: 위 스포트 + 양옆 금빛 테두리 + 앞 보조광 + 은은한 반사 환경
+    const stage = stageLights(scene, renderer);
     // 무대 바닥
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
     const gr = x.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, '#3a2f22'); gr.addColorStop(0.55, '#1b1713'); gr.addColorStop(1, 'rgba(10,10,10,0)');
@@ -290,7 +285,7 @@ export default function PoseStage3D({ id, view = 'front', female = false, height
       alive = false; ro.disconnect(); ctl.dispose(); el.removeEventListener('wheel', wheel, { capture: true });
       const b = api.current.body; if (b?.userData.model) b.remove(b.userData.model);
       scene.traverse(o => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose(); m.dispose(); }); });
-      renderer.dispose(); el.removeChild(renderer.domElement);
+      stage.env.dispose(); renderer.dispose(); el.removeChild(renderer.domElement);
     };
   }, [height]);
 
